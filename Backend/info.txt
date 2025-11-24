@@ -1,0 +1,17 @@
+https://developers.google.com/oauthplayground/?code=4%2F0AVMBsJggDAspZX2XLm_wANFQylDCgZ4ugXVcVdN_hhypzvJvbuSx8CoHPTsJ8NjThQEFfQ&scope=email+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email+openid&authuser=0&prompt=consent
+
+https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid
+
+
+
+docker build -t bolsaempleo/bolsa-empleo-backend:latest .
+
+
+para ejecutar en desarrollo
+docker run -p 5000:5000 bolsa-empleo-backend
+
+
+
+docker build -t bolsa-empleo-backend:latest .
+docker tag bolsa-empleo-backend:latest bolsaempleo/bolsa-empleo-backend:latest
+docker push bolsaempleo/bolsa-empleo-backend:latest

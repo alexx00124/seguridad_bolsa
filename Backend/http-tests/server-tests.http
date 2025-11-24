@@ -1,0 +1,92 @@
+### Variables para pruebas del servidor
+@baseUrl = https://bolsa-empleo-backend-latest.onrender.com/api
+@accessToken = 
+@refreshToken = 
+@googleToken = 
+@userId = 1
+@roleId = 2
+
+### ========================================
+### 🏥 HEALTH CHECK
+### ========================================
+
+### 1. Verificar estado del servidor
+GET {{baseUrl}}/health
+
+### ========================================
+### 🧪 PRUEBAS DE VALIDACIÓN Y ERRORES
+### ========================================
+
+### 2. Prueba de autenticación sin token (debe fallar)
+GET {{baseUrl}}/perfil
+
+### 3. Prueba de datos inválidos en perfil (debe fallar)
+PUT {{baseUrl}}/perfil
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "primerNombre": "",
+  "numeroDocumento": "abc"
+}
+
+### 4. Prueba de acceso sin permisos de admin (debe fallar)
+GET {{baseUrl}}/users
+Authorization: Bearer {{accessToken}}
+
+### 5. Prueba de token inválido (debe fallar)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer token_invalido
+
+### 6. Prueba de refresh token inválido (debe fallar)
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "token_invalido"
+}
+
+### 7. Prueba de creación de rol sin permisos (debe fallar)
+POST {{baseUrl}}/roles
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "test_role"
+}
+
+### 8. Prueba de actualización de rol sin permisos (debe fallar)
+PUT {{baseUrl}}/users/{{userId}}/role
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "roleId": 999
+}
+
+### 9. Prueba de usuario inexistente (debe fallar)
+GET {{baseUrl}}/users/999999
+Authorization: Bearer {{accessToken}}
+
+### 10. Prueba de datos de curriculum inválidos (debe fallar)
+POST {{baseUrl}}/curriculum
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "primerNombre": "",
+  "correoElectronico": "email_invalido"
+}
+
+### ========================================
+### 📝 INSTRUCCIONES PARA PRUEBAS DEL SERVIDOR
+### ========================================
+
+# Este archivo está diseñado para probar:
+# 1. Validaciones del servidor
+# 2. Manejo de errores
+# 3. Autenticación y autorización
+# 4. Casos límite y edge cases
+# 5. Respuestas de error apropiadas
+#
+# Todas estas pruebas DEBEN fallar con códigos de error apropiados

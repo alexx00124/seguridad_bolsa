@@ -1,0 +1,17 @@
+node_modules
+.env.production
+compose.yaml
+bun.lock
+
+QWEN.md
+.env
+
+# Archivos temporales de SQLite
+*.db
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-journal
+

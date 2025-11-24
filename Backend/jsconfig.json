@@ -1,0 +1,16 @@
+{
+    "compilerOptions": {
+        "baseUrl": "./",
+        "paths": {
+            "@models/*": [
+                "src/models/*"
+            ],
+            "@middleware/*": [
+                "src/middleware/*"
+            ],
+            "@controllers/*": [
+                "src/controllers/*"
+            ]
+        }
+    }
+}
