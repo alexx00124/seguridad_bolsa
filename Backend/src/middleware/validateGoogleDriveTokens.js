@@ -1,9 +1,13 @@
+/*
+    Este archivo implementa un middleware que verifica en tiempo real si los tokens de Google Drive de un usuario son válidos antes de permitir el acceso a funcionalidades de Google Drive.
+*/
+
 import { GoogleDriveService } from '../services/googleDriveService.js';
 import { prisma } from '../../config/database.js';
 
-export const validateGoogleDriveTokens = async (req, res, next) => {
+export const validateGoogleDriveTokens = async (req, res, next) => {    // Exporta un middleware para validar tokens de Google Drive en tiempo real.
     try {
-        const userId = req.user?.id;
+        const userId = req.user?.id;    // Verifica el usuario autenticado
         if (!userId) {
             return res.status(401).json({ error: 'No autenticado' });
         }

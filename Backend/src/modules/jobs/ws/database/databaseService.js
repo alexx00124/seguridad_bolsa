@@ -1,10 +1,19 @@
+
+/*
+    El archivo databaseService.js implementa un servicio de base de datos para la funcionalidad de scraping de trabajos.
+    Este servicio utiliza SQLite como base de datos local, gestionando la conexión, creación de tablas, índices y
+    configuraciones de rendimiento. Proporciona funciones para obtener estadísticas, datos completos, datos delta
+    (incrementales) y para insertar tanto datos individuales como datos de sincronización. El servicio está diseñado para
+    ser un singleton, es decir, solo se crea una instancia de la base de datos y se reutiliza.
+*/
+
 import sqlite3 from 'sqlite3';
 import { open } from 'sqlite';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath } from 'url';  // Importa la función fileURLToPath para convertir una URL de archivo a una ruta.
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __filename = fileURLToPath(import.meta.url);  // Obtiene la ruta del archivo actual.
+const __dirname = path.dirname(__filename); // Obtiene el directorio del archivo actual.
 
 // Configuración de la base de datos - guardar en la carpeta database
 const DB_PATH = path.join(__dirname, 'database.db');
@@ -204,7 +213,7 @@ export async function insertSingleJob(jobData) {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
-    await insertJobStmt.run([
+    await insertJobStmt.run([ // Ejecuta el statement con los datos del trabajo
       jobData.title, jobData.company, jobData.description, jobData.location, 
       jobData.salary, jobData.vacancies, jobData.url, jobData.source, 
       jobData.queryUsed, jobData.createdAt, jobData.descripcionIA, 

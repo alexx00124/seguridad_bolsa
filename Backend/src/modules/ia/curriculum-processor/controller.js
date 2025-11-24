@@ -1,3 +1,7 @@
+/*
+El archivo controller.js implementa un controlador encargado de procesar currículums en formato PDF mediante inteligencia artificial.
+*/
+
 import { prisma } from '../../../../config/database.js';
 import { GoogleDriveService } from '../../../services/googleDriveService.js';
 import CurriculumProcessorService from './service.js';
@@ -32,14 +36,15 @@ export const processCurriculumPDF = async (req, res) => {
         // Obtener el archivo PDF desde Google Drive
         let pdfBuffer;
         try {
+            // Obtiene un stream del archivo PDF desde Google Drive
             const stream = await GoogleDriveService.getFileStream(req, req.user.id, perfil.hojaDeVida);
             
             // Convertir stream a buffer
-            const chunks = [];
-            for await (const chunk of stream) {
+            const chunks = []; // Inicializa un array para acumular los fragmentos del stream
+            for await (const chunk of stream) { // Itera sobre cada fragmento del stream y lo añade al array chunks
                 chunks.push(chunk);
             }
-            pdfBuffer = Buffer.concat(chunks);
+            pdfBuffer = Buffer.concat(chunks);  // Combina todos los fragmentos en un único buffer binario
             
         } catch (driveError) {
             console.error('Error obteniendo archivo de Google Drive:', driveError);

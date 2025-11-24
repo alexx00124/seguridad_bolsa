@@ -1,27 +1,37 @@
-import { getScrapingService } from '../ws/websocket/scrapingServiceSingleton.js';
-import { getDatabase } from '../ws/database/databaseService.js';
+
+/**
+    El archivo clientController.js implementa una clase ClientController que actúa como intermediario entre los endpoints
+    de la API y los servicios de scraping y base de datos. Su función principal es recibir solicitudes del frontend,
+    interactuar con el servicio de scraping para iniciar búsquedas de trabajos, y con la base de datos para obtener,
+    filtrar y mostrar los trabajos scrapeados. Además, maneja el estado de la conexión con el servidor de scraping,
+    permite la búsqueda de profesiones y proporciona estadísticas sobre los trabajos disponibles. 
+
+ */
+
+import { getScrapingService } from '../ws/websocket/scrapingServiceSingleton.js';   // mporta la función para obtener el servicio de scraping (singleton)
+import { getDatabase } from '../ws/database/databaseService.js';    // Importa la función para obtener la conexión a la base de datos
 
 class ClientController {
     constructor() {
-        this.scrapingService = getScrapingService();
-        this.setupEventHandlers();
+        this.scrapingService = getScrapingService();    // Obtiene una instancia del servicio de scraping
+        this.setupEventHandlers();  // Configura los manejadores de eventos para el servicio de scraping
     }
 
     // Configurar manejadores de eventos para notificar al frontend
     setupEventHandlers() {
         this.scrapingService.setCallbacks({
             onJobReceived: (jobData) => {
-                console.log('📋 [CLIENT] Trabajo recibido:', jobData.title);
-                // Aquí se puede emitir un evento WebSocket al frontend si es necesario
+                console.log('📋 [CLIENT] Trabajo recibido:', jobData.title);   // Aquí se puede emitir un evento WebSocket al frontend si es necesario
+                
             },
             onScrapingStarted: (message) => {
-                console.log('🚀 [CLIENT] Scraping iniciado:', message.message);
+                console.log('🚀 [CLIENT] Scraping iniciado:', message.message); // Callback que se ejecuta cuando comienza el scraping.
             },
             onScrapingCompleted: () => {
-                console.log('✅ [CLIENT] Scraping completado');
+                console.log('✅ [CLIENT] Scraping completado');     // Callback que se ejecuta cuando termina el scraping.
             },
             onError: (error) => {
-                console.error('❌ [CLIENT] Error en scraping:', error.message);
+                console.error('❌ [CLIENT] Error en scraping:', error.message);     // allback que se ejecuta cuando ocurre un error en el scraping.
             }
         });
     }
@@ -29,7 +39,7 @@ class ClientController {
     // Iniciar scraping para una profesión (endpoint para el frontend)
     async iniciarScrapingProfesion(req, res) {
         try {
-            const { profession, location, maxResults = 50 } = req.body;
+            const { profession, location, maxResults = 50 } = req.body;   // Extrae profession, location y maxResults del cuerpo de la solicitud
 
             if (!profession || typeof profession !== 'string' || profession.trim() === '') {
                 return res.status(400).json({
@@ -39,7 +49,7 @@ class ClientController {
                 });
             }
 
-            const cleanProfession = profession.trim().toLowerCase();
+            const cleanProfession = profession.trim().toLowerCase();    // Limpia y convierte profession a minúsculas
 
             // Verificar estado de conexión antes de iniciar
             const connectionStatus = this.scrapingService.getConnectionStatus();
@@ -132,13 +142,13 @@ class ClientController {
             } = req.query;
             
             // Validar parámetros
-            const validLimit = Math.min(Math.max(parseInt(limit), 1), 100);
-            const validPage = Math.max(parseInt(page), 1);
-            const validOffset = (validPage - 1) * validLimit;
-            const validSortBy = ['createdAt', 'title', 'company', 'salary'].includes(sortBy) ? sortBy : 'createdAt';
-            const validSortOrder = ['ASC', 'DESC'].includes(sortOrder.toUpperCase()) ? sortOrder.toUpperCase() : 'DESC';
+            const validLimit = Math.min(Math.max(parseInt(limit), 1), 100); // Valida y limita el número de resultados por página (1-100).
+            const validPage = Math.max(parseInt(page), 1);  // Valida el número de página (mínimo 1)
+            const validOffset = (validPage - 1) * validLimit;   // Calcula el offset para la paginación
+            const validSortBy = ['createdAt', 'title', 'company', 'salary'].includes(sortBy) ? sortBy : 'createdAt';    // Valida el campo por el que se ordenará
+            const validSortOrder = ['ASC', 'DESC'].includes(sortOrder.toUpperCase()) ? sortOrder.toUpperCase() : 'DESC';    // Valida el orden de clasificación (ASC/DESC)
             
-            const database = await getDatabase();
+            const database = await getDatabase();   // Conexion a BD
             let whereConditions = [];
             let params = [];
 
@@ -182,7 +192,7 @@ class ClientController {
 
             const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
             
-            const [jobsResult, countResult] = await Promise.all([
+            const [jobsResult, countResult] = await Promise.all([   // Ejecuta concurrentemente la consulta de trabajos y el conteo total
                 database.all(
                     `SELECT id, title, company, description, location, salary, vacancies, url, source, queryUsed, createdAt 
                      FROM Job 

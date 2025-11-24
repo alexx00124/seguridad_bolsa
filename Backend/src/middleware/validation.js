@@ -1,5 +1,10 @@
-import { body, validationResult } from 'express-validator';
+/**
+    Este archivo implementa middlewares de validación utilizando la biblioteca express-validator para verificar la validez de datos en solicitudes HTTP antes de procesarlas.
+ */
 
+import { body, validationResult } from 'express-validator'; // Importa las funciones necesarias de express-validator para validar campos del cuerpo de la solicitud.
+
+// Exporta una función para manejar errores de validación. Si hay errores, devuelve un error (HTTP 400) con detalles; si no, continúa con el siguiente middleware.
 export const handleValidationErrors = (req, res, next) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -11,6 +16,7 @@ export const handleValidationErrors = (req, res, next) => {
     next();
 };
 
+// Exporta un array de middlewares que valida que un campo token no esté vacío con un mensaje específico.
 export const validateGoogleAuth = [
     body('token')
         .notEmpty()
@@ -18,6 +24,7 @@ export const validateGoogleAuth = [
     handleValidationErrors
 ];
 
+// Define validaciones para los campos de entrada
 export const validatePerfilUpdate = [
     body('primerNombre')
         .optional()
@@ -61,6 +68,7 @@ export const validatePerfilUpdate = [
     handleValidationErrors
 ];
 
+// Define validaciones para las entradas de curriculum
 export const validateCurriculumUpdate = [
     body('primerNombre')
         .optional({ checkFalsy: true })
@@ -177,6 +185,7 @@ export const validateCurriculumUpdate = [
     handleValidationErrors
 ];
 
+// Define validaciones para las entradas de validacion de contraseña
 export const validatePasswordSetup = [
     body('password')
         .isLength({ min: 8 })
@@ -189,6 +198,7 @@ export const validatePasswordSetup = [
     handleValidationErrors
 ];
 
+// Define validaciones para las entradas de olvido de contraseña
 export const validateForgotPassword = [
     body('email')
         .isEmail()
@@ -197,6 +207,7 @@ export const validateForgotPassword = [
     handleValidationErrors
 ];
 
+// Define validaciones para las entradas de reseteo de contraseña
 export const validateResetPassword = [
     body('token')
         .notEmpty()

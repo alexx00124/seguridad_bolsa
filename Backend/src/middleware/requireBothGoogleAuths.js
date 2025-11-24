@@ -13,7 +13,7 @@ import { prisma } from '../../config/database.js';
  */
 export const requireBothGoogleAuths = async (req, res, next) => {
   try {
-    const userId = req.user?.id;
+    const userId = req.user?.id;  // Intenta obtener el ID del usuario autenticado y verifica que exista
     if (!userId) {
       return res.status(401).json({ error: 'No autenticado' });
     }
@@ -28,7 +28,7 @@ export const requireBothGoogleAuths = async (req, res, next) => {
       }
     });
 
-    if (!usuario) {
+    if (!usuario) { // Respuesta de error si no consigue la informacion solicitada
       return res.status(404).json({ error: 'Usuario no encontrado' });
     }
 

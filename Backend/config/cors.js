@@ -12,8 +12,8 @@ const corsOptions = {
         }
 
         if (allowedOrigins.includes(origin)) {
-            callback(null, true);
-        } else {
+                callback(null, true);
+            } else {
             console.error("❌ Bloqueado por CORS:", origin);
             callback(new Error("No permitido por CORS"));
         }
