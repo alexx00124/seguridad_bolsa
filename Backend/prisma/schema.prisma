@@ -8,6 +8,8 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+
+//BACKEND
 enum TokenType {
   ACCESS
   REFRESH
@@ -25,59 +27,6 @@ model Role {
 
   @@map("roles")
 }
-
-/*
-model UsuarioAuth {
-  id              Int          @id @default(autoincrement())
-  usuarioId       Int          @unique
-  contrasena      String?
-  isVerified      Boolean      @default(false)
-  emailDomain     String?
-  lastLoginAt     DateTime?
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
-
-  usuarioInfo         UsuarioInfo  @relation(fields: [usuarioId], references: [id])
-  
-
-  @@map("usuario_auth")
-}
-
-model UsuarioInfo {
-  id                  Int      @id @default(autoincrement())
-  email               String   @unique
-  roleId              Int      @default(2)
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
-  isFirstLogin        Boolean  @default(true)
-  googleAuthCompleted Boolean  @default(false)
-  googleDriveLinked   Boolean  @default(false)
-
-  // Campos de autenticación tradicional
-  contrasena        String?
-  isVerified        Boolean   @default(false)
-  verificationToken String?   @unique
-  resetTokenExpiry  DateTime?
-  hasCustomPassword Boolean   @default(false)
-  lastLoginAt       DateTime?
-
-  // Relaciones
-  role         Role           @relation(fields: [roleId], references: [id])
-  perfil       UsuarioPerfil?
-  curriculum   Curriculum?    @relation(fields: [curriculumId], references: [id])
-  tokens       Token[]
-  curriculumId Int?
-
-
-  @@index([email])
-  @@index([roleId])
-  @@index([isFirstLogin])
-  @@index([googleAuthCompleted])
-  @@index([googleDriveLinked])
-  @@index([verificationToken])
-  usuarioAuths UsuarioAuth[]
-}
-*/
 
 model UsuarioAuth {
   id              Int          @id @default(autoincrement())

@@ -3,3 +3,5 @@ node_modules
 compose.yaml
 
 bun.lock
+
+/generated/prisma
