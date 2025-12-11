@@ -14,6 +14,7 @@ export const GoogleAuth = () => {
             .then(() => {
                 googleAuthFunctions.renderGoogleButton(
                     "googleSignInButton",
+
                     async (response) => {
                         setError("");
 
@@ -23,25 +24,36 @@ export const GoogleAuth = () => {
                                 return;
                             }
 
-                            // 🔥 1) LOGIN BACKEND
+                            // 1) LOGIN BACKEND
                             const loginResp = await loginWithGoogle(response.credential);
                             if (!loginResp.success) {
                                 setError("Error autenticando con Google");
                                 return;
                             }
 
-                            // 🔥 2) REVISAR ESTADO
+                            // 2) ESTADO ACTUAL
                             const status = await googleAuthFunctions.checkAuthStatus();
-
                             if (status.bothCompleted) {
                                 navigate("/dashboard");
                                 return;
                             }
 
-                            // 🔥 3) INICIAR POPUP (AHORA SÍ, FLUJO CORRECTO)
+                            // 3) *** ABRIR POPUP AQUÍ (ANTES DE AWAIT) ***
+                            const popup = window.open(
+                                "",
+                                "google_drive_auth",
+                                "width=520,height=650"
+                            );
+
+                            if (!popup) {
+                                setError("Popup bloqueado. Habilita las ventanas emergentes.");
+                                return;
+                            }
+
                             setLoadingDrive(true);
 
-                            await googleAuthFunctions.startGoogleDriveAuthAndWait();
+                            // 4) LLAMAR AHORA AL MÉTODO PASANDO EL POPUP
+                            await googleAuthFunctions.startGoogleDriveAuthAndWait(popup);
 
                             navigate("/dashboard");
 

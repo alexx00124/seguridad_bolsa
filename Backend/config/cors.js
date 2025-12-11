@@ -7,7 +7,8 @@ export const corsOptions = {
     origin: function (origin, callback) {
         console.log("🟢 Origin recibido:", origin);
 
-        if (!origin) return callback(null, true); // Postman / server-to-server
+        // Permitir solicitudes sin origin (popups, extensiones, OAuth)
+        if (!origin) return callback(null, true);
 
         if (allowedOrigins.includes(origin)) {
             callback(null, true);
@@ -21,11 +22,13 @@ export const corsOptions = {
     allowedHeaders: ["Content-Type", "Authorization"],
 };
 
+// 🔥 FIX: permitir también OPTIONS sin origin
 export const handleOptionsRequest = (req, res, next) => {
     const origin = req.headers.origin;
 
-    if (allowedOrigins.includes(origin)) {
-        res.header("Access-Control-Allow-Origin", origin);
+    // Permitir origen nulo (muy importante para Google OAuth popup)
+    if (!origin || allowedOrigins.includes(origin)) {
+        res.header("Access-Control-Allow-Origin", origin || "*");
     }
 
     res.header("Access-Control-Allow-Credentials", "true");

@@ -131,118 +131,59 @@ export const googleAuthFunctions = {
         }
     },
 
-    startGoogleDriveAuthAndWait: async ({
-        timeoutMs = 120000,
-        pollIntervalMs = 2000,
-    } = {}) => {
-        let authUrl;
-
-        try {
-            const response = await fetch(`${BASE_URL}/auth/google/drive/url`, {
-                method: "GET",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-            });
-
-            if (!response.ok)
-                throw new Error(`Error al obtener URL de autorización: ${response.status}`);
-
-            const data = await response.json();
-            authUrl = data.authUrl || data.url;
-
-            if (!authUrl)
-                throw new Error("No se recibió URL de autorización válida del servidor.");
-        } catch (e) {
-            throw new Error(`No se pudo obtener la URL de autorización: ${e.message}`);
+    startGoogleDriveAuthAndWait: async (popup, { timeoutMs = 120000, pollIntervalMs = 2000 } = {}) => {
+        
+        if (!popup || popup.closed) {
+            throw new Error("No se pudo abrir el popup. Habilita ventanas emergentes.");
         }
-
-        const width = 520;
-        const height = 650;
-        const left = window.screenX + Math.max(0, (window.outerWidth - width) / 2);
-        const top = window.screenY + Math.max(0, (window.outerHeight - height) / 2);
-
-        let popup = null;
-        try {
-            popup = window.open(
-                authUrl,
-                "google_drive_auth",
-                `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes,status=yes`
-            );
-        } catch (e) {
-            throw new Error("El navegador bloqueó el popup. Habilita los popups.");
+    
+        // Obtener URL del backend
+        const response = await fetch(`${BASE_URL}/auth/google/drive/url`, {
+            method: "GET",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+        });
+    
+        if (!response.ok) {
+            popup.close();
+            throw new Error("Error al obtener la URL de Google Drive");
         }
-
-        if (!popup) {
-            throw new Error("Popup bloqueado. Habilita las ventanas emergentes.");
-        }
-
+    
+        const data = await response.json();
+        popup.location.href = data.authUrl;
+    
         const startedAt = Date.now();
-
+    
         return new Promise((resolve, reject) => {
-            let intervalId = null;
-            let pollId = null;
-
-            const cleanUp = () => {
-                if (intervalId) clearInterval(intervalId);
-                if (pollId) clearInterval(pollId);
-            };
-
-            const messageHandler = async (event) => {
-                if (typeof event.data === "object" && event.data?.type === "GOOGLE_DRIVE_AUTH_COMPLETED") {
-                    window.removeEventListener("message", messageHandler);
-                    cleanUp();
-
-                    try {
-                        const status = await googleAuthFunctions.checkAuthStatus();
-                        if (status.googleDrive) {
-                            resolve({ success: true, status });
-                        } else {
-                            reject(new Error("Autorización de Google Drive no confirmada."));
-                        }
-                    } catch (e) {
-                        reject(e);
-                    }
-                }
-            };
-
-            window.addEventListener("message", messageHandler);
-
-            pollId = setInterval(async () => {
-                const status = await googleAuthFunctions.checkAuthStatus();
-                if (status.googleDrive) {
-                    window.removeEventListener("message", messageHandler);
-                    try {
-                        popup.close();
-                    } catch (_) {}
-                    cleanUp();
-                    resolve({ success: true, status });
-                }
-            }, pollIntervalMs);
-
-            intervalId = setInterval(async () => {
-                const elapsed = Date.now() - startedAt;
-
-                if (popup.closed) {
-                    window.removeEventListener("message", messageHandler);
-                    cleanUp();
-
+        
+            let pollId = setInterval(async () => {
+                try {
                     const status = await googleAuthFunctions.checkAuthStatus();
                     if (status.googleDrive) {
-                        resolve({ success: true, status });
-                    } else {
-                        reject(new Error("Se cerró la ventana sin completar Google Drive."));
-                    }
-                }
-
-                if (elapsed > timeoutMs) {
-                    window.removeEventListener("message", messageHandler);
-                    try {
+                        clearInterval(pollId);
                         popup.close();
-                    } catch (_) {}
-                    cleanUp();
-                    reject(new Error("Tiempo de espera agotado para Google Drive."));
+                        resolve({ success: true, status });
+                    }
+                } catch (_) {}
+            }, pollIntervalMs);
+        
+            let timer = setInterval(() => {
+                const elapsed = Date.now() - startedAt;
+            
+                if (popup.closed) {
+                    clearInterval(timer);
+                    clearInterval(pollId);
+                    reject(new Error("El usuario cerró la ventana sin completar Google Drive."));
+                }
+            
+                if (elapsed > timeoutMs) {
+                    clearInterval(timer);
+                    clearInterval(pollId);
+                    popup.close();
+                    reject(new Error("Tiempo agotado para completar Google Drive."));
                 }
             }, 500);
         });
-    },
+    }
+
 };

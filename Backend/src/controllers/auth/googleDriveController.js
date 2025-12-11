@@ -5,7 +5,7 @@ import { google } from 'googleapis'; // Importa la biblioteca para utilizar Api'
 export const getGoogleDriveAuthUrl = async (req, res) => {  // Funcion exportada para obtener la URL de autorizacion  de Google Drive
   try {
     const url = GoogleDriveService.generateAuthUrl(req); // Genera la URL de autorizacion para que el usuario pueda permitir acceso a Google Drive
-    res.json({ success: true, url });
+    res.json({ success: true, authUrl: url });
   } catch (e) { // Respuesta en caso de error
     console.error('Error generando URL de Google Drive:', e);
     res.status(500).json({ error: 'No se pudo generar la URL de autorización' });
