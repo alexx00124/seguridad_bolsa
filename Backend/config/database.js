@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, TokenType  } from '@prisma/client';
 
 // Configuración condicional según el entorno
 const createPrismaClient = () => {

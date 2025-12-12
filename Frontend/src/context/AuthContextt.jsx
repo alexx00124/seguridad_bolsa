@@ -108,55 +108,40 @@ export const AuthProvider = ({ children }) => {
 
 	// Función genérica para manejar respuesta de login
 	const handleLoginResponse = async (response) => {
-		// Verificar diferentes posibles nombres de campos según la nueva estructura del backend
-		const permanentToken =
-			response.permanentToken ||
-			response.accessToken ||
-			response.access_token ||
-			response.token;
-		const deviceFingerprint = response.deviceFingerprint;
-		const userData = response.user || response.data || response;
-
-		if (!permanentToken) {
-			throw new Error("No se recibió permanentToken del backend");
-		}
-
-		// Probar cookies antes de guardar
-		const cookieTestResult = cookieService.testCookies();
-
-		if (!cookieTestResult) {
-			throw new Error("Las cookies no están funcionando en este navegador");
-		}
-
-		// Usar el nuevo método para tokens permanentes
-		cookieService.setPermanentToken(permanentToken);
-
-		// Verificar inmediatamente que se guardó
-		const savedToken = cookieService.getPermanentToken();
-
-		if (!savedToken) {
-			throw new Error("Error al guardar el token en cookies");
-		}
-
-		setUser(userData);
-		setIsAuthenticated(true);
-		const needsSetup = userData.needsPasswordSetup || false;
-		setNeedsPasswordSetup(needsSetup);
-
-		// Guardar en cache para mejorar rendimiento
-		sessionStorageService.setUserData(userData);
-		sessionStorageService.setAuthStatus(true, needsSetup);
-
-		// Guardar device fingerprint si está disponible
-		if (deviceFingerprint) {
-			sessionStorageService.setDeviceFingerprint(deviceFingerprint);
-		}
-
-		// Limpiar cache de doble autenticación para forzar nueva verificación
-		sessionStorageService.clearDoubleAuthStatus();
-
-		return { success: true };
+	    const permanentToken =
+	        response.permanentToken ||
+	        response.accessToken ||
+	        response.access_token ||
+	        response.token;
+		
+	    const deviceFingerprint = response.deviceFingerprint;
+	    const userData = response.user || response.data || response;
+		
+	    if (!permanentToken) {
+	        throw new Error("No se recibió permanentToken del backend");
+	    }
+	
+	    // ❗ NO probar cookies — no podemos leer HTTP-only
+	    // ❗ NO guardar token con cookieService — el servidor ya la envió
+	
+	    setUser(userData);
+	    setIsAuthenticated(true);
+	
+	    const needsSetup = userData.needsPasswordSetup || false;
+	    setNeedsPasswordSetup(needsSetup);
+	
+	    sessionStorageService.setUserData(userData);
+	    sessionStorageService.setAuthStatus(true, needsSetup);
+	
+	    if (deviceFingerprint) {
+	        sessionStorageService.setDeviceFingerprint(deviceFingerprint);
+	    }
+	
+	    sessionStorageService.clearDoubleAuthStatus();
+	
+	    return { success: true };
 	};
+
 
 	// Login con Google (mantener compatibilidad)
 	const loginWithGoogle = async (googleToken) => {

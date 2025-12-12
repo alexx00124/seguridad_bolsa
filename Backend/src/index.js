@@ -2,7 +2,6 @@ import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
-
 import { router } from './routes/router.js';
 import { corsOptions, handleOptionsRequest } from '../config/cors.js';
 import connectDB from '../config/database.js';
@@ -16,6 +15,14 @@ export default async function startServer() {
   console.log(`🌍 Entorno: ${process.env.NODE_ENV || 'production'}`);
   console.log(`📄 Variables cargadas desde entorno del sistema`);
 
+  // 👉 Fix para permitir popups y mensajes de Google (One Tap / Drive OAuth)
+  app.use((req, res, next) => {
+    res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+    res.setHeader("Cross-Origin-Embedder-Policy", "unsafe-none");
+    next();
+  });
+
+
   // Trust proxy (Render / reverse proxies)
   app.set('trust proxy', 1);
 
@@ -27,6 +34,9 @@ export default async function startServer() {
   app.use(generalLimiter);
   console.log('🛡️  Rate limiting general aplicado');
 
+  // OPTIONS handler manual (DEBE SER EL PRIMERO)
+  app.use(handleOptionsRequest);
+  
   // Middlewares base
   app.use(cors(corsOptions));
   console.log('🔓 CORS configurado');
@@ -43,9 +53,6 @@ export default async function startServer() {
     stream: { write: (message) => logger.info(message.trim()) }
   }));
   console.log('📝 Logger HTTP habilitado');
-
-  // OPTIONS handler manual
-  app.use(handleOptionsRequest);
 
   // Middleware para obtener IP real
   app.use((req, res, next) => {

@@ -8,101 +8,125 @@ const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 export const googleAuth = async (req, res) => {
     try {
-        const { token } = req.body; //Recibe el cuerpo de la solicitus en este caso del token
+        console.log("📨 Body recibido en /api/auth/google:", req.body);
 
-        // Verificar el token de Google
-        const payload = await GoogleAuthService.verifyToken(token);  // Verificacion del token en caso de que sea falso
-        const userInfo = GoogleAuthService.extractUserInfo(payload);    // Obtiene los datos del usuario del payload 
+        // Extraer token
+        const token = req.body.credential || req.body.token;
+        console.log("🔑 Token recibido:", token ? "OK" : "❌ NO TOKEN");
 
-        // Buscar o crear usuario
+        if (!token) {
+            return res.status(400).json({ error: "No se recibió token de Google", body: req.body });
+        }
+
+        // Verificar token de Google
+        console.log("🔍 Verificando token...");
+        const payload = await GoogleAuthService.verifyToken(token);
+
+        console.log("🧩 Payload recibido:", payload);
+
+        const userInfo = GoogleAuthService.extractUserInfo(payload);
+        console.log("🧑‍💻 userInfo extraído:", userInfo);
+
+        console.log("🔎 Buscando usuario por email:", userInfo.email);
+
+        // Buscar usuario existente
         let usuario = await prisma.usuarioInfo.findUnique({
-            where: { email: userInfo.email },   //  Busca por medio del email
-            include: { role: true, auth: true, perfil: true } // Incluye informacion en la consulta
+            where: { email: userInfo.email },
+            include: { role: true, auth: true, perfil: true }
         });
 
-        // En la sección donde se crea un nuevo usuario
+        console.log("👤 Usuario encontrado:", usuario ? "EXISTE" : "NO EXISTE");
+
+        // Si no existe, crearlo
         if (!usuario) {
-            // Verificacion de datos
-            const defaultRole = await prisma.role.findFirst({   //Busca usuario como role por defecto
+            console.log("🆕 Creando nuevo usuario...");
+
+            const defaultRole = await prisma.role.findFirst({
                 where: { name: 'usuario' }
             });
 
-            if (!defaultRole) { // Respuesta en caso de que no lo encuentre
+            console.log("🔐 Rol encontrado:", defaultRole);
+
+            if (!defaultRole) {
+                console.log("❌ Rol 'usuario' NO encontrado en BD");
                 return res.status(500).json({ error: 'Rol por defecto no encontrado' });
             }
 
-            //Crea un nuevo Registro
             usuario = await prisma.usuarioInfo.create({
                 data: {
                     email: userInfo.email,
                     roleId: defaultRole.id,
-                    isFirstLogin: true, // Marca el primer login del usuario
-                    googleAuthCompleted: true,  //Marca la autenticaion de google se ha completado
-                    auth: {     //Un registro de contraseña hasheada
+                    isFirstLogin: true,
+                    googleAuthCompleted: true,
+                    auth: {
                         create: {
                             contrasena: await bcrypt.hash(Math.random().toString(36), 10),
-                            isVerified: userInfo.emailVerified || true, // Establece  el estado de verificacion del email basasdo en google
-                            emailDomain: userInfo.email.split('@')[1],  // Extrae el dominio del email para almacenamiento
+                            isVerified: userInfo.emailVerified || true,
+                            emailDomain: userInfo.email.split('@')[1],
                             lastLoginAt: new Date()
                         }
                     },
-                    perfil: {   //Perfil con datos extraidos de Google
+                    perfil: {
                         create: {
-                            primerNombre: userInfo.firstName || userInfo.name?.split(' ')[0] || '', //Establece el primer nombre
-                            primerApellido: userInfo.lastName || userInfo.name?.split(' ')[1] || '',    //Establece el primer apellido
-                            imagenPerfil: userInfo.picture  // Establece la imagen de Google
+                            primerNombre: userInfo.firstName || userInfo.name?.split(' ')[0] || '',
+                            primerApellido: userInfo.lastName || userInfo.name?.split(' ')[1] || '',
+                            imagenPerfil: userInfo.picture
                         }
                     }
                 },
-                include: { role: true, auth: true, perfil: true } // Incluye datos extra para el registro
+                include: { role: true, auth: true, perfil: true }
             });
+
+            console.log("✅ Usuario creado:", usuario.id);
+
         } else {
-            // En caso de que haya un usuario existente
-            await prisma.usuarioInfo.update({ //actualiza el registro que tenga el mismo dato
+            console.log("♻️ Usuario existente, actualizando...");
+
+            await prisma.usuarioInfo.update({
                 where: { id: usuario.id },
                 data: {
-                    isFirstLogin: false, // Aqui indica que ya no es el primer login 
-                    googleAuthCompleted: true, // Marca que la autenticacion se ha completado
+                    isFirstLogin: false,
+                    googleAuthCompleted: true,
                     updatedAt: new Date()
                 }
             });
-            
-            // Verificacion de existencia de usuario por medio de google
-            if (!usuario.auth) { //Comprueba si el usuario no tiene registro de autenticacion previo
-                await prisma.usuarioAuth.create({   // Crea un nuevo registro de autenticacion del usuario
+
+            console.log("🔐 Verificando usuario.auth:", usuario.auth ? "EXISTE" : "NO EXISTE");
+
+            if (!usuario.auth) {
+                console.log("🛠 Creando registro en usuarioAuth...");
+
+                await prisma.usuarioAuth.create({
                     data: {
                         usuarioId: usuario.id,
-                        isVerified: true,   //Marca email como verificado
-                        emailDomain: usuario.email.split("@")[1],   //Extrae y almacena el dominio del email
-                        lastLoginAt: new Date(),    //Registra la fecha del login acutal
+                        isVerified: true,
+                        emailDomain: usuario.email.split("@")[1],
+                        lastLoginAt: new Date(),
                     }
                 });
-            } else {    //Si ya existia un registro de autenticacion existente
-                await prisma.usuarioAuth.update({   //Actualiza el registro de autenticacion basado en el ID
+            } else {
+                console.log("🛠 Actualizando usuarioAuth...");
+
+                await prisma.usuarioAuth.update({
                     where: { usuarioId: usuario.id },
                     data: { lastLoginAt: new Date() }
                 });
             }
-
-            /*await prisma.usuarioAuth.update({
-                where: { usuarioId: usuario.id },
-                data: { lastLoginAt: new Date() }
-            });*/
         }
 
-        // Generar huella digital del dispositivo
-
-
-        const deviceFingerprint = TokenService.generateDeviceFingerprint(   //Almacena la cadena  que describe el dispositivo y lo almacena en el token
+        console.log("🔐 Generando fingerprint...");
+        const deviceFingerprint = TokenService.generateDeviceFingerprint(
             req.headers['user-agent'],
             req.realIP
         );
 
-        // Generar token permanente
-        const permanentToken = TokenService.generatePermanentToken(usuario, deviceFingerprint);  //Creacion de una cadena firmada o token permanente
+        console.log("🧬 Fingerprint generado:", deviceFingerprint);
 
-        // Guardar token permanente (esto revocará automáticamente otros tokens del mismo dispositivo)
-        await TokenService.savePermanentToken( 
+        console.log("🔑 Generando token permanente...");
+        const permanentToken = TokenService.generatePermanentToken(usuario, deviceFingerprint);
+
+        console.log("💾 Guardando permanent token...");
+        await TokenService.savePermanentToken(
             usuario.id,
             permanentToken,
             req.headers['user-agent'],
@@ -110,17 +134,19 @@ export const googleAuth = async (req, res) => {
             deviceFingerprint
         );
 
-        // Configurar cookie permanente
+        console.log("🍪 Configurando cookie permanente...");
+
         const cookieOptions = {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
             domain: process.env.NODE_ENV === 'production' ? process.env.COOKIE_DOMAIN : undefined,
-            maxAge: 365 * 24 * 60 * 60 * 1000 // 1 año (prácticamente permanente)
+            maxAge: 365 * 24 * 60 * 60 * 1000
         };
 
-        // Establecer cookie permanente
         res.cookie('permanentToken', permanentToken, cookieOptions);
+
+        console.log("🎉 Login Google COMPLETADO, enviando respuesta...");
 
         res.json({
             success: true,
@@ -130,13 +156,13 @@ export const googleAuth = async (req, res) => {
                 role: usuario.role.name,
                 perfil: usuario.perfil
             },
-            permanentToken: permanentToken,
-            deviceFingerprint: deviceFingerprint
+            permanentToken,
+            deviceFingerprint
         });
 
     } catch (error) {
-        console.error('❌ Error en autenticación Google:', error);
-        console.error('❌ Stack trace:', error.stack);
-        res.status(401).json({ error: 'Token de Google inválido', details: error.message });
+        console.error("❌ ERROR FINAL EN GOOGLE LOGIN:", error);
+        console.error("❌ STACK TRACE:", error.stack);
+        res.status(500).json({ error: 'Fallo interno en autenticación Google', details: error.message });
     }
 };
