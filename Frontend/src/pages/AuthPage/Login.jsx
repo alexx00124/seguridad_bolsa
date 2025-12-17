@@ -102,12 +102,6 @@ export const LoginPage = () => {
 							</div>
 						</div>
 
-						<div className="mb-8 flex justify-center">
-							<div className="w-full max-w-xs">
-								<GoogleAuth className="w-full" />
-							</div>
-						</div>
-
 						<div className="w-full text-center">
 							{form == "login" ? (
 								<p>
