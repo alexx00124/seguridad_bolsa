@@ -23,49 +23,49 @@ enum TokenType {
 model Role {
   id       Int           @id @default(autoincrement())
   name     String        @unique
-  usuarios UsuarioInfo[]
+  users    UserInfo[]
 
   @@map("roles")
 }
 //Para el login tradicional
-model UsuarioAuth {
-  id              String       @id @default(uuid()) @db.Uuid
-  usuarioId       String       @unique @db.Uuid
-  contrasena      String
-  isVerified      Boolean      @default(false)
+model UserAuth {
+  id                String       @id @default(uuid()) @db.Uuid
+  userId            String       @unique @db.Uuid
+  password          String
+  isVerified        Boolean      @default(false)
   verificationToken String?    @unique
   resetTokenExpiry  DateTime?
-  lastLoginAt     DateTime?
-  email           String
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  lastLoginAt       DateTime?
+  email             String
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 
-  usuario         UsuarioInfo  @relation(fields: [usuarioId], references: [id])
+  user         UserInfo  @relation(fields: [userId], references: [id])
 
-  @@map("usuario_auth")
+
 }
 
 //Para el login con Google, este no lo toque
 model GoogleAuth {
-  id              String       @id @default(uuid()) @db.Uuid
-  usuarioId       String       @unique @db.Uuid
-  contrasena      String?
-  isVerified      Boolean      @default(false)
+  id                String       @id @default(uuid()) @db.Uuid
+  userId            String       @unique @db.Uuid
+  password        String?
+  isVerified        Boolean      @default(false)
   verificationToken String?    @unique
   resetTokenExpiry  DateTime?
   hasCustomPassword Boolean    @default(false)
-  lastLoginAt     DateTime?
-  emailDomain     String?
-  createdAt       DateTime     @default(now())
+  lastLoginAt       DateTime?
+  emailDomain       String?
+  createdAt         DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
-  usuario         UsuarioInfo  @relation(fields: [usuarioId], references: [id])
+  user         UserInfo  @relation(fields: [userId], references: [id])
 
-  @@map("usuario_auth_google")
+
 }
 
 //Información principal del usuario
-model UsuarioInfo {
+model UserInfo {
   id                  String   @id @default(uuid()) @db.Uuid
   email               String   @unique 
   roleId              Int      @default(2)
@@ -76,12 +76,12 @@ model UsuarioInfo {
   googleDriveLinked   Boolean  @default(false)
 
   // Relación hacia autenticación
-  auth UsuarioAuth?
+  auth UserAuth?
   googleAuth        GoogleAuth?
 
   // Relaciones
   role         Role           @relation(fields: [roleId], references: [id])
-  perfil       UsuarioPerfil?
+  perfil       UserProfile?
   curriculum   Curriculum?    @relation(fields: [curriculumId], references: [id])
   tokens       Token[]
   curriculumId String? @db.Uuid
@@ -91,40 +91,40 @@ model UsuarioInfo {
 }
 
 //Enum para tipos de documento
-enum TipoDocumento {
+enum DocumentType {
   CC
   TI
   CE
-  PASAPORTE
+  PASSPORT
 }
 
 
 //Información del perfil del usuario
-model UsuarioPerfil {
+model UserProfile {
   id              String       @id @default(uuid()) @db.Uuid
-  usuarioId       String       @unique @db.Uuid
-  primerNombre    String
-  segundoNombre   String?
-  primerApellido  String
-  segundoApellido String
-  tipoDocumento   TipoDocumento
-  numeroDocumento String
-  telefono        String
-  pais            String
-  ciudad          String
-  fechaNacimiento DateTime
-  imagenPerfil    String? // ID o URL del archivo en almacenamiento externo
-  hojaDeVida      String? // ID o URL del archivo en almacenamiento externo
-  usuario         UsuarioInfo  @relation(fields: [usuarioId], references: [id])
+  userId          String       @unique @db.Uuid
+  fisrstName      String
+  secondName      String?
+  firstLastName   String
+  secondLastName  String
+  documentType    DocumentType
+  documentNumber  String
+  phoneNumber     String
+  country         String
+  city            String
+  birthDate       DateTime
+  profilePicture    String? // ID o URL del archivo en almacenamiento externo
+  curriculum        String? // ID o URL del archivo en almacenamiento externo
+  user         UserInfo  @relation(fields: [userId], references: [id])
   Curriculum      Curriculum[]
 
-  @@index([usuarioId])
+  @@index([userId ])
 }
 
 //Esto no lo toque, solo el ID y la relación con el usuarioId, la cambié a string para hacerlo compatible con UUID's :)
 model Curriculum {
   id                  String       @id @default(uuid()) @db.Uuid
-  usuarioId           String       @db.Uuid// Hacer obligatorio y no único
+  userId           String       @db.Uuid// Hacer obligatorio y no único
   portfolio           String?
   professionalProfile String?
   technicalSkills     Json? // Array o JSON de habilidades técnicas
@@ -134,10 +134,10 @@ model Curriculum {
   projects            Json? // Array de proyectos
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
-  perfil              UsuarioPerfil @relation(fields: [usuarioId], references: [id])
-  UsuarioInfo         UsuarioInfo[]
+  profile             UserProfile @relation(fields: [userId], references: [id])
+  UsuarioInfo         UserInfo[]
 
-  @@index([usuarioId])
+  @@index([userId])
   @@map("curricula")
 }
 
@@ -157,7 +157,7 @@ model Token {
   replacedById      Int?
   replacedBy        Token?      @relation("TokenReplacement", fields: [replacedById], references: [id])
   replacing         Token[]     @relation("TokenReplacement")
-  usuario           UsuarioInfo @relation(fields: [usuarioId], references: [id])
+  usuario           UserInfo @relation(fields: [usuarioId], references: [id])
 
   @@index([token])
   @@index([usuarioId, type])
