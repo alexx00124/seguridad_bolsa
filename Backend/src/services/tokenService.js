@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { prisma } from '../../config/database.js';
 import crypto from 'crypto';
-import { TokenType } from '@prisma/client';   // 👈 IMPORTANTE
+import { TokenType } from '@prisma/client';
 
 export class TokenService {
 
@@ -11,7 +11,7 @@ export class TokenService {
                 userId: user.id,
                 email: user.email,
                 deviceFingerprint,
-                tokenType: 'PERMANENT'  // 👈 OPCIONAL PERO RECOMENDADO
+                tokenType: 'PERMANENT'
             },
             process.env.SECRETKEY_USER
         );
@@ -25,11 +25,11 @@ export class TokenService {
     static async savePermanentToken(userId, token, userAgent, ipAddress, deviceFingerprint) {
         await this.revokeDeviceTokens(userId, deviceFingerprint);
 
-        return await prisma.token.create({
+        return prisma.token.create({
             data: {
-                usuarioId: userId,
+                userId,
                 token,
-                type: TokenType.PERMANENT,   // 👈 FIX FINAL
+                type: TokenType.PERMANENT,
                 userAgent,
                 ipAddress,
                 deviceFingerprint,
@@ -42,9 +42,9 @@ export class TokenService {
     static async saveToken(userId, token, type, userAgent, ipAddress, expiresIn) {
         const expiresAt = new Date(Date.now() + expiresIn);
 
-        return await prisma.token.create({
+        return prisma.token.create({
             data: {
-                usuarioId: userId,
+                userId,
                 token,
                 type,
                 userAgent,
@@ -55,16 +55,16 @@ export class TokenService {
     }
 
     static async revokeToken(token) {
-        return await prisma.token.updateMany({
+        return prisma.token.updateMany({
             where: { token, revoked: false },
             data: { revoked: true }
         });
     }
 
     static async revokeDeviceTokens(userId, deviceFingerprint) {
-        return await prisma.token.updateMany({
+        return prisma.token.updateMany({
             where: { 
-                usuarioId: userId, 
+                userId,
                 deviceFingerprint,
                 revoked: false 
             },
@@ -73,10 +73,10 @@ export class TokenService {
     }
 
     static async revokeAllUserTokens(userId, type = null) {
-        const where = { usuarioId: userId, revoked: false };
+        const where = { userId, revoked: false };
         if (type) where.type = type;
 
-        return await prisma.token.updateMany({
+        return prisma.token.updateMany({
             where,
             data: { revoked: true }
         });
@@ -85,7 +85,7 @@ export class TokenService {
     static async validatePermanentToken(token) {
         const tokenRecord = await prisma.token.findUnique({
             where: { token },
-            include: { usuario: { include: { role: true } } }
+            include: { user: { include: { role: true } } }
         });
 
         if (!tokenRecord || tokenRecord.revoked || tokenRecord.type !== TokenType.PERMANENT) {
@@ -96,7 +96,7 @@ export class TokenService {
     }
 
     static async cleanExpiredTokens() {
-        return await prisma.token.deleteMany({
+        return prisma.token.deleteMany({
             where: {
                 OR: [
                     { expiresAt: { lt: new Date() } },

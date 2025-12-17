@@ -1,6 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-
 import { AuthRedirect } from "../../components/common/AuthRedirect/AuthRedirect.jsx";
 import { GoogleAuth } from "../../components/auth/GoogleAuth/GoogleAuth.jsx";
 import { ROUTES } from "../../utils/constants.js";
@@ -99,12 +98,6 @@ export const LoginPage = () => {
 								<span className="px-4 bg-white text-slate-500 font-medium">
 									O
 								</span>
-							</div>
-						</div>
-
-						<div className="mb-8 flex justify-center">
-							<div className="w-full max-w-xs">
-								<GoogleAuth className="w-full" />
 							</div>
 						</div>
 
