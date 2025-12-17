@@ -135,7 +135,7 @@ model Curriculum {
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
   profile             UserProfile @relation(fields: [userId], references: [id])
-  UsuarioInfo         UserInfo[]
+  UserInfo            UserInfo[]
 
   @@index([userId])
   @@map("curricula")
@@ -144,7 +144,7 @@ model Curriculum {
 //Esto tampoco :v
 model Token {
   id                Int        @id @default(autoincrement())
-  usuarioId         String     @db.Uuid
+  userId         String     @db.Uuid
   token             String     @unique
   type              TokenType
   userAgent         String?
@@ -157,10 +157,10 @@ model Token {
   replacedById      Int?
   replacedBy        Token?      @relation("TokenReplacement", fields: [replacedById], references: [id])
   replacing         Token[]     @relation("TokenReplacement")
-  usuario           UserInfo @relation(fields: [usuarioId], references: [id])
+  user              UserInfo @relation(fields: [userId], references: [id])
 
   @@index([token])
-  @@index([usuarioId, type])
+  @@index([userId, type])
   @@index([type, expiresAt]) // Útil para limpieza de tokens expirados
   @@map("tokens")
 }
