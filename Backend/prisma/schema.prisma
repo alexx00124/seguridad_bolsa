@@ -25,7 +25,6 @@ model Role {
   name     String        @unique
   users    UserInfo[]
 
-  @@map("roles")
 }
 //Para el login tradicional
 model UserAuth {
@@ -138,7 +137,6 @@ model Curriculum {
   UserInfo            UserInfo[]
 
   @@index([userId])
-  @@map("curricula")
 }
 
 //Esto tampoco :v
@@ -162,5 +160,4 @@ model Token {
   @@index([token])
   @@index([userId, type])
   @@index([type, expiresAt]) // Útil para limpieza de tokens expirados
-  @@map("tokens")
 }
