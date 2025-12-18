@@ -1,9 +1,12 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContextt";
+import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import { ROUTES } from "../../../utils/constants";
 
 export const EmailRegister = () => {
+	const { executeRecaptcha } = useGoogleReCaptcha();
+	const { register } = useAuth();
 	const [formData, setFormData] = useState({
 		email: "",
 		password: "",
@@ -11,7 +14,7 @@ export const EmailRegister = () => {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
-	const { loginWithEmail } = useAuth();
+	const { registerWithEmail } = useAuth();
 	const navigate = useNavigate();
 
 	const handleChange = (e) => {
@@ -20,30 +23,46 @@ export const EmailRegister = () => {
 			...prev,
 			[name]: value,
 		}));
-	};
+		};
 
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		setLoading(true);
 		setError("");
-
+		if (!executeRecaptcha) {
+		  setError("reCAPTCHA no está listo. Intenta de nuevo.");
+		  setLoading(false);
+		  return;
+		}
 		try {
-			await loginWithEmail(formData.email, formData.password);
-			navigate("/dashboard");
+		  	// Generar token reCAPTCHA
+		  	const recaptchaToken = await executeRecaptcha("register");
+
+		  	await register({
+    		  ...formData,
+    		  recaptchaToken, // CLAVE
+    		});
+		
+		  	await registerWithEmail({
+		  	  email: formData.email,
+		  	  password: formData.password,
+		  	  recaptchaToken, // enviar al backend
+		  	});
+	  
+		  	navigate("/dashboard");
 		} catch (error) {
-			if (error.response?.status === 401) {
-				setError("Email o contraseña incorrectos.");
-			} else if (error.response?.status === 404) {
-				setError("Usuario no encontrado.");
-			} else if (error.response?.status === 500) {
-				setError("Error interno del servidor.");
-			} else {
-				setError("Error al iniciar sesión. Inténtalo de nuevo.");
-			}
+		  	if (error.response?.status === 401) {
+		  	  setError("Email o contraseña incorrectos.");
+		  	} else if (error.response?.status === 403) {
+		  	  setError("Verificación de seguridad fallida.");
+		  	} else {
+		  	  setError("Error al registrarse. Inténtalo de nuevo.");
+		  	}
 		} finally {
-			setLoading(false);
+		  	setLoading(false);
 		}
 	};
+
 
 	return (
 		<form
