@@ -14,6 +14,12 @@ export const register = async (req, res) => {
             where: { email: data.email },
             include: { role: true, perfil: true, auth: true }
         });
+
+        if (data.password !== data.confirmPassword) {
+            return res.status(400).json({
+              error: 'Las contraseñas no coinciden'
+            });
+        }
       
         console.log("👤 Usuario encontrado:", user ? "EXISTE" : "NO EXISTE");
       
@@ -27,6 +33,7 @@ export const register = async (req, res) => {
             if (!defaultRole) {
                 return res.status(500).json({ error: 'Rol por defecto no encontrado' });
             }
+            const hashedPassword = await bcrypt.hash(data.password, 10);
           
             user = await prisma.userInfo.create({
                 data: {
@@ -38,7 +45,7 @@ export const register = async (req, res) => {
                     auth: {
                         create: {
                             email: data.email,
-                            password: data.password,
+                            password: hashedPassword,
                             isVerified: true,
                             lastLoginAt: new Date()
                         }
