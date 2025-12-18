@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { cookieService } from "../services/auth/cookieService";
 import { authAPI } from "../services/api/auth.api";
 import { sessionStorageService } from "../services/utils/sessionStorageService";
+import { data } from "react-router-dom";
 
 const AuthContext = createContext();
 
@@ -108,40 +109,39 @@ export const AuthProvider = ({ children }) => {
 
 	// Función genérica para manejar respuesta de login
 	const handleLoginResponse = async (response) => {
-	    const permanentToken =
-	        response.permanentToken ||
-	        response.accessToken ||
-	        response.access_token ||
-	        response.token;
-		
-	    const deviceFingerprint = response.deviceFingerprint;
-	    const userData = response.user || response.data || response;
-		
-	    if (!permanentToken) {
-	        throw new Error("No se recibió permanentToken del backend");
-	    }
-	
-	    // ❗ NO probar cookies — no podemos leer HTTP-only
-	    // ❗ NO guardar token con cookieService — el servidor ya la envió
-	
-	    setUser(userData);
-	    setIsAuthenticated(true);
-	
-	    const needsSetup = userData.needsPasswordSetup || false;
-	    setNeedsPasswordSetup(needsSetup);
-	
-	    sessionStorageService.setUserData(userData);
-	    sessionStorageService.setAuthStatus(true, needsSetup);
-	
-	    if (deviceFingerprint) {
-	        sessionStorageService.setDeviceFingerprint(deviceFingerprint);
-	    }
-	
-	    sessionStorageService.clearDoubleAuthStatus();
-	
-	    return { success: true };
-	};
+		const permanentToken =
+			response.permanentToken ||
+			response.accessToken ||
+			response.access_token ||
+			response.token;
 
+		const deviceFingerprint = response.deviceFingerprint;
+		const userData = response.user || response.data || response;
+
+		if (!permanentToken) {
+			throw new Error("No se recibió permanentToken del backend");
+		}
+
+		// ❗ NO probar cookies — no podemos leer HTTP-only
+		// ❗ NO guardar token con cookieService — el servidor ya la envió
+
+		setUser(userData);
+		setIsAuthenticated(true);
+
+		const needsSetup = userData.needsPasswordSetup || false;
+		setNeedsPasswordSetup(needsSetup);
+
+		sessionStorageService.setUserData(userData);
+		sessionStorageService.setAuthStatus(true, needsSetup);
+
+		if (deviceFingerprint) {
+			sessionStorageService.setDeviceFingerprint(deviceFingerprint);
+		}
+
+		sessionStorageService.clearDoubleAuthStatus();
+
+		return { success: true };
+	};
 
 	// Login con Google (mantener compatibilidad)
 	const loginWithGoogle = async (googleToken) => {
@@ -183,6 +183,16 @@ export const AuthProvider = ({ children }) => {
 			setUser(null);
 			setIsAuthenticated(false);
 			setNeedsPasswordSetup(false);
+		}
+	};
+
+	//registerWithEmail
+	const registerWithEmail = async (formData) => {
+		try {
+			const response = await authAPI.registerWithEmail(formData);
+			return response;
+		} catch (error) {
+			console.error("Error during registration:", error);
 		}
 	};
 
