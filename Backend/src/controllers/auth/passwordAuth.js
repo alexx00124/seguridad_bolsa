@@ -15,18 +15,20 @@ const sendPasswordResetEmail = async (email, resetToken) => {
     }
 };
 
+
+
 export const traditionalLogin = async (req, res) => {
     try {
         const { email, password } = req.body;   // Extrae el email y la contraseña del cuerpo de la solicitud
         
         // Buscar usuario por email
-        const userAuth = await prisma.usuarioAuth.findFirst({
+        const userAuth = await prisma.userAuth.findFirst({
             where: { // Condiciones de busqueda
-                usuario: { email },
+                email ,
                 isVerified: true
             },
             include: {  // Incluye datos relacionados
-                usuario: {
+                user: {
                     include: {
                         role: true,
                         perfil: true
@@ -42,7 +44,7 @@ export const traditionalLogin = async (req, res) => {
         }
         
         // Verificar contraseña
-        const isValidPassword = await bcrypt.compare(password, userAuth.contrasena);    //Compara las contraseñas proporcionadas con el hash almacenado usando bcrypt
+        const isValidPassword = await bcrypt.compare(password, userAuth.password);    //Compara las contraseñas proporcionadas con el hash almacenado usando bcrypt
         if (!isValidPassword) { //Verificacion en caso de que no coincidan
             return res.status(401).json({
                 error: 'Credenciales inválidas'
@@ -50,8 +52,8 @@ export const traditionalLogin = async (req, res) => {
         }
         
         // Actualizar último registro de autenticacion del ultimo login
-        await prisma.usuarioAuth.update({
-            where: { usuarioId: userAuth.usuarioId },
+        await prisma.userAuth.update({
+            where: { userId: userAuth.userId },
             data: { lastLoginAt: new Date() }
         });
         
@@ -62,11 +64,13 @@ export const traditionalLogin = async (req, res) => {
         );
 
         // Generar token permanente
-        const permanentToken = TokenService.generatePermanentToken(userAuth.usuario, deviceFingerprint);
+        const permanentToken = TokenService.generatePermanentToken(userAuth.user, deviceFingerprint);
+
+        
         
         // Guardar token permanente (esto revocará automáticamente otros tokens del mismo dispositivo)
         await TokenService.savePermanentToken(
-            userAuth.usuarioId,
+            userAuth.userId,
             permanentToken,
             req.headers['user-agent'],
             req.realIP,
@@ -89,10 +93,10 @@ export const traditionalLogin = async (req, res) => {
         res.json({
             success: true,
             user: {
-                id: userAuth.usuario.id,
-                email: userAuth.usuario.email,
-                role: userAuth.usuario.role.name,
-                perfil: userAuth.usuario.perfil
+                id: userAuth.user.id,
+                email: userAuth.user.email,
+                role: userAuth.user.role.name,
+                perfil: userAuth.user.perfil
             },
             permanentToken,
             deviceFingerprint
@@ -118,9 +122,10 @@ export const setupPassword = async (req, res) => {
         }
         
         // Verificar si ya tiene una contraseña personalizada
-        const userAuth = await prisma.usuarioAuth.findUnique({
-            where: { usuarioId: req.user.id }
+        const userAuth = await prisma.userAuth.findUnique({
+            where: { userId: req.user.id }
         });
+
         
         if (!userAuth) {
             return res.status(404).json({ 
@@ -132,13 +137,14 @@ export const setupPassword = async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 12);
         
         // Actualizar la contraseña
-        await prisma.usuarioAuth.update({
-            where: { usuarioId: req.user.id },
-            data: { 
-                contrasena: hashedPassword,
+        await prisma.userAuth.update({
+            where: { userId: req.user.id },
+            data: {
+                password: hashedPassword,
                 isVerified: true
             }
         });
+
         
         console.log(`✅ Contraseña configurada para usuario: ${req.user.email}`);
         
@@ -159,13 +165,15 @@ export const forgotPassword = async (req, res) => {
     try {
         const { email } = req.body;
         
+        
         // Buscar usuario por medio del email
-        const usuario = await prisma.usuarioInfo.findUnique({
+        const user = await prisma.userInfo.findUnique({
             where: { email },
             include: { auth: true }
         });
+
         
-        if (!usuario) {
+        if (!user || !user.auth) {
             // Por seguridad, no revelar si el email existe
             return res.json({
                 success: true,
@@ -178,14 +186,15 @@ export const forgotPassword = async (req, res) => {
         const resetTokenExpiry = new Date(Date.now() + 60 * 60 * 1000); //Tiempo de expiracion: 1 hora
         
         // Guardar token en base de datos
-        await prisma.usuarioAuth.update({
-            where: { usuarioId: usuario.id },
+        await prisma.userAuth.update({
+            where: { userId: user.id },
             data: {
                 verificationToken: resetToken,
+                resetTokenExpiry
                 // Agregar campo resetTokenExpiry al schema si no existe
             }
         });
-        
+        console.log("📨 Enviando email de recuperación a:", email);
         // Enviar email con un enlace (implementar servicio de email)
         await sendPasswordResetEmail(email, resetToken); 
         
@@ -217,12 +226,14 @@ export const resetPassword = async (req, res) => {
         }
         
         // Buscar usuario por token
-        const userAuth = await prisma.usuarioAuth.findFirst({
+        const userAuth = await prisma.userAuth.findFirst({
             where: { 
-                verificationToken: token
-                // Agregar validación de expiración cuando tengas el campo
+                verificationToken: token,
+                resetTokenExpiry: {
+                    gt: new Date()
+                }
             },
-            include: { usuario: true }
+            include: { user: true }
         });
         
         if (!userAuth) {
@@ -235,19 +246,20 @@ export const resetPassword = async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 12);
         
         // Actualizar contraseña y limpiar token
-        await prisma.usuarioAuth.update({
+        await prisma.userAuth.update({
             where: { id: userAuth.id },
             data: {
-                contrasena: hashedPassword,
+                password: hashedPassword,
                 verificationToken: null,
+                resetTokenExpiry: null,
                 isVerified: true
             }
         });
         
         // Revocar todos los tokens existentes por seguridad
-        await TokenService.revokeAllUserTokens(userAuth.usuarioId);
+        await TokenService.revokeAllUserTokens(userAuth.userId);
         
-        console.log(`🔐 Contraseña restablecida para: ${userAuth.usuario.email}`);
+        console.log(`🔐 Contraseña restablecida para: ${userAuth.user.email}`);
         
         res.json({
             success: true,
