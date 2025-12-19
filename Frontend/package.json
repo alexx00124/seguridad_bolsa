@@ -7,9 +7,16 @@
 		"dev": "vite",
 		"build": "vite build",
 		"lint": "biome lint --error-on-warnings ./src",
+		"lint-staged": "lint-staged",
 		"preview": "vite preview",
 		"format": "biome format --write",
 		"prepare": "husky"
+	},
+	"lint-staged": {
+		"src/**/*.{js,jsx,ts,tsx}": [
+			"biome format --write",
+			"biome lint --error-on-warnings"
+		]
 	},
 	"dependencies": {
 		"@google-cloud/local-auth": "^3.0.1",
@@ -34,6 +41,7 @@
 		"eslint-plugin-react-refresh": "^0.4.20",
 		"globals": "^16.3.0",
 		"husky": "^9.1.7",
+		"lint-staged": "^16.2.7",
 		"vite": "^7.0.4"
 	}
 }

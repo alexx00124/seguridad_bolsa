@@ -1,0 +1,5 @@
+# Run lint-staged in Frontend
+cd Frontend && npm run lint-staged
+
+# Run lint-staged in Backend
+cd ../Backend && npm run lint-staged
