@@ -78,7 +78,7 @@ class IACurriculumAPI {
 
 			return { success: true };
 		} catch (error) {
-			console.log("Error in AICurriculumAPI-downloadPDFFile")
+			console.log("Error in AICurriculumAPI-downloadPDFFile ", error);
 		}
 	}
 }

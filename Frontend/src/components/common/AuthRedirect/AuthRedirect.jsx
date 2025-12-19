@@ -28,7 +28,7 @@ export const AuthRedirect = ({ children, redirectTo = ROUTES.DASHBOARD }) => {
 							// No redirigir, permitir que el usuario complete la doble autenticación
 						}
 					} catch (error) {
-						console.log(error)
+						console.log(error);
 					} finally {
 						setCheckingDoubleAuth(false);
 					}
@@ -74,8 +74,7 @@ export const AuthRedirect = ({ children, redirectTo = ROUTES.DASHBOARD }) => {
 	// Si está autenticado y va a otras rutas O doble auth está completa, mostrar loader de redirección
 	if (
 		isAuthenticated &&
-		(redirectTo !== ROUTES.DASHBOARD ||
-			(doubleAuthStatus?.bothCompleted))
+		(redirectTo !== ROUTES.DASHBOARD || doubleAuthStatus?.bothCompleted)
 	) {
 		return (
 			<div className="min-h-screen flex items-center justify-center">

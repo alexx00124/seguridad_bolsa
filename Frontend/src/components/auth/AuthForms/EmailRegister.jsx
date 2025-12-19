@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth";
 import { dataAPI } from "../../../services/api/getData.api";
-import { ROUTES } from "../../../utils/constants";
 
 export const EmailRegister = () => {
 	const [formData, setFormData] = useState({
@@ -24,14 +23,12 @@ export const EmailRegister = () => {
 	const [formPart, setFormPart] = useState(1);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
-	const [errorData, setErrorData] = useState({});
 	const [documentTypes, setDocumentTypes] = useState([]);
 	const [countries, setCountries] = useState([]);
 	const [cities, setCities] = useState([]);
 	const [showPassword, setShowPassword] = useState(false);
-	const [showError, setShowError] = useState(false);
 	const { registerWithEmail } = useAuth();
-	
+
 	const navigate = useNavigate();
 
 	const isPart1Valid =
@@ -50,15 +47,14 @@ export const EmailRegister = () => {
 		formData.phoneNumber.trim() &&
 		formData.birthDate;
 
-	const isPasswordMatch = formData.firstName.trim() &&
+	const isPasswordMatch =
+		formData.firstName.trim() &&
 		formData.firstLastName.trim() &&
 		formData.secondLastName.trim() &&
 		formData.email.trim() &&
 		formData.password &&
 		formData.confirmPassword &&
 		formData.password !== formData.confirmPassword;
-
-
 
 	//traer datos de tipos de documento, países y ciudades desde la API
 	useEffect(() => {
@@ -67,11 +63,12 @@ export const EmailRegister = () => {
 
 		async function fetchDocumentTypes() {
 			try {
-				const data = await dataAPI.getDocumentType(); 
+				const data = await dataAPI.getDocumentType();
 				if (mounted) setDocumentTypes(data);
 			} catch (e) {
 				console.error("Error fetching document types:", e);
-				if (mounted) setDocumentTypes([{ nombre: "Without conexion with API" }]);
+				if (mounted)
+					setDocumentTypes([{ nombre: "Without conexion with API" }]);
 			}
 		}
 
@@ -102,7 +99,7 @@ export const EmailRegister = () => {
 		return () => {
 			mounted = false;
 		};
-}, []);
+	}, []);
 
 	const handleChange = (e) => {
 		const { name, value } = e.target;
@@ -112,7 +109,6 @@ export const EmailRegister = () => {
 		}));
 		console.log(formData);
 	};
-	
 
 	const handleChangePart = () => {
 		if (formPart === 1) {
@@ -150,65 +146,87 @@ export const EmailRegister = () => {
 		>
 			{formPart === 1 && (
 				<div className="w-full mb-6 space-y-5">
-						<div className="w-full flex flex-col gap-4">
-							<div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-								<div>
-									<label htmlFor="" className="block text-sm font-medium text-gray-700 mb-1 w-full">Primer Nombre <span className="text-red-600 font-bold">*</span></label>
-									<input
-										type="text"
-										id="firstName"
-										name="firstName"
-										value={formData.firstName}
-										onChange={handleChange}
-										required
-										className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-										placeholder="Primer Nombre"
-									/>
-								</div>
-								<div>
-									<label htmlFor="" className="block text-sm font-medium text-gray-700 mb-1 w-full">Segundo Nombre</label>
-									<input
-										type="text"
-										id="secondName"
-										name="secondName"
-										value={formData.secondName}
-										onChange={handleChange}
-										required
-										className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-										placeholder="Segundo Nombre"
-									/>
-								</div>
+					<div className="w-full flex flex-col gap-4">
+						<div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+							<div>
+								<label
+									htmlFor=""
+									className="block text-sm font-medium text-gray-700 mb-1 w-full"
+								>
+									Primer Nombre{" "}
+									<span className="text-red-600 font-bold">*</span>
+								</label>
+								<input
+									type="text"
+									id="firstName"
+									name="firstName"
+									value={formData.firstName}
+									onChange={handleChange}
+									required
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+									placeholder="Primer Nombre"
+								/>
 							</div>
-							<div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-								<div>
-									<label htmlFor="" className="block text-sm font-medium text-gray-700 mb-1 w-full">Primer Apellido <span className="text-red-600 font-bold">*</span></label>
-									<input
-										type="text"
-										id="firstLastName"
-										name="firstLastName"
-										value={formData.firstLastName}
-										onChange={handleChange}
-										required
-										className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-										placeholder="Primer Apellido"
-									/>
-								</div>
-								<div>
-									<label htmlFor="" className="block text-sm font-medium text-gray-700 mb-1 w-full">Segundo Apellido <span className="text-red-600 font-bold">*</span></label>
-									<input
-										type="text"
-										id="secondLastName"
-										name="secondLastName"
-										value={formData.secondLastName}
-										onChange={handleChange}
-										required
-										className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-										placeholder="Segundo Apellido"
-									/>
-								</div>
+							<div>
+								<label
+									htmlFor=""
+									className="block text-sm font-medium text-gray-700 mb-1 w-full"
+								>
+									Segundo Nombre
+								</label>
+								<input
+									type="text"
+									id="secondName"
+									name="secondName"
+									value={formData.secondName}
+									onChange={handleChange}
+									required
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+									placeholder="Segundo Nombre"
+								/>
 							</div>
 						</div>
-					
+						<div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+							<div>
+								<label
+									htmlFor=""
+									className="block text-sm font-medium text-gray-700 mb-1 w-full"
+								>
+									Primer Apellido{" "}
+									<span className="text-red-600 font-bold">*</span>
+								</label>
+								<input
+									type="text"
+									id="firstLastName"
+									name="firstLastName"
+									value={formData.firstLastName}
+									onChange={handleChange}
+									required
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+									placeholder="Primer Apellido"
+								/>
+							</div>
+							<div>
+								<label
+									htmlFor=""
+									className="block text-sm font-medium text-gray-700 mb-1 w-full"
+								>
+									Segundo Apellido{" "}
+									<span className="text-red-600 font-bold">*</span>
+								</label>
+								<input
+									type="text"
+									id="secondLastName"
+									name="secondLastName"
+									value={formData.secondLastName}
+									onChange={handleChange}
+									required
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+									placeholder="Segundo Apellido"
+								/>
+							</div>
+						</div>
+					</div>
 
 					<label
 						htmlFor="email"
@@ -260,6 +278,7 @@ export const EmailRegister = () => {
 											viewBox="0 0 24 24"
 											stroke="currentColor"
 										>
+											<title>Mostrar contraseña</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"
@@ -274,6 +293,7 @@ export const EmailRegister = () => {
 											viewBox="0 0 24 24"
 											stroke="currentColor"
 										>
+											<title>Ocultar contraseña</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"
@@ -301,7 +321,8 @@ export const EmailRegister = () => {
 								htmlFor="password"
 								className="block text-sm font-medium text-gray-700 mb-1"
 							>
-								Confirmar Contraseña <span className="text-red-600 font-bold">*</span>
+								Confirmar Contraseña{" "}
+								<span className="text-red-600 font-bold">*</span>
 							</label>
 							<div className="relative">
 								<input
@@ -326,6 +347,7 @@ export const EmailRegister = () => {
 											viewBox="0 0 24 24"
 											stroke="currentColor"
 										>
+											<title>Mostrar contraseña</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"
@@ -340,6 +362,7 @@ export const EmailRegister = () => {
 											viewBox="0 0 24 24"
 											stroke="currentColor"
 										>
+											<title>Ocultar contraseña</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"
@@ -366,15 +389,33 @@ export const EmailRegister = () => {
 				<div className="w-full mb-8">
 					<div className="grid grid-cols-2 w-full gap-5">
 						<div>
-							<label htmlFor="" className="block text-sm font-medium text-gray-700 mb-1 w-full">Tipo de documento</label>
-							<select name="documentType" id="documentType" value={formData.documentType} onChange={handleChange} className="w-full px-3 py-2 mb-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+							<label
+								htmlFor=""
+								className="block text-sm font-medium text-gray-700 mb-1 w-full"
+							>
+								Tipo de documento
+							</label>
+							<select
+								name="documentType"
+								id="documentType"
+								value={formData.documentType}
+								onChange={handleChange}
+								className="w-full px-3 py-2 mb-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+							>
 								{documentTypes.map((type) => (
-									<option key={type.id} value={type.id}>{type.nombre}</option>
+									<option key={type.id} value={type.id}>
+										{type.nombre}
+									</option>
 								))}
 							</select>
 						</div>
 						<div>
-							<label htmlFor="" className="block text-sm font-medium text-gray-700 mb-1 w-full">Número de documento</label>
+							<label
+								htmlFor=""
+								className="block text-sm font-medium text-gray-700 mb-1 w-full"
+							>
+								Número de documento
+							</label>
 							<input
 								type="text"
 								id="documentNumber"
@@ -389,25 +430,56 @@ export const EmailRegister = () => {
 					</div>
 					<div className="grid grid-cols-2 w-full gap-5">
 						<div>
-							<label htmlFor="" className="block text-sm font-medium text-gray-700 mb-1 w-full">País</label>
-							<select name="country" id="country" value={formData.country} onChange={handleChange} className="w-full px-3 py-2 mb-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+							<label
+								htmlFor=""
+								className="block text-sm font-medium text-gray-700 mb-1 w-full"
+							>
+								País
+							</label>
+							<select
+								name="country"
+								id="country"
+								value={formData.country}
+								onChange={handleChange}
+								className="w-full px-3 py-2 mb-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+							>
 								{countries.map((country) => (
-									<option key={country.id} value={country.id}>{country.nombre}</option>
+									<option key={country.id} value={country.id}>
+										{country.nombre}
+									</option>
 								))}
 							</select>
 						</div>
 						<div>
-							<label htmlFor="" className="block text-sm font-medium text-gray-700 mb-1 w-full">Ciudad</label>
-							<select name="city" id="city" value={formData.city} onChange={handleChange} className="w-full px-3 py-2 mb-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+							<label
+								htmlFor=""
+								className="block text-sm font-medium text-gray-700 mb-1 w-full"
+							>
+								Ciudad
+							</label>
+							<select
+								name="city"
+								id="city"
+								value={formData.city}
+								onChange={handleChange}
+								className="w-full px-3 py-2 mb-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+							>
 								{cities.map((city) => (
-									<option key={city.id} value={city.id}>{city.nombre}</option>
+									<option key={city.id} value={city.id}>
+										{city.nombre}
+									</option>
 								))}
 							</select>
 						</div>
 					</div>
 					<div className="w-full grid grid-cols-2 gap-5">
 						<div>
-							<label htmlFor="" className="block text-sm font-medium text-gray-700 mb-1 w-full">Número de teléfono</label>
+							<label
+								htmlFor=""
+								className="block text-sm font-medium text-gray-700 mb-1 w-full"
+							>
+								Número de teléfono
+							</label>
 							<input
 								type="text"
 								id="phoneNumber"
@@ -420,7 +492,12 @@ export const EmailRegister = () => {
 							/>
 						</div>
 						<div>
-							<label htmlFor="" className="block text-sm font-medium text-gray-700 mb-1 w-full">Fecha de nacimiento</label>
+							<label
+								htmlFor=""
+								className="block text-sm font-medium text-gray-700 mb-1 w-full"
+							>
+								Fecha de nacimiento
+							</label>
 							<input
 								type="date"
 								id="birthDate"
@@ -432,65 +509,60 @@ export const EmailRegister = () => {
 							/>
 						</div>
 					</div>
-					
 				</div>
 			)}
 
 			{!isPart1Valid && (
 				<div className="text-sm mb-5 font-extralight text-red-600 text-center bg-red-50 p-3 rounded-md border border-red-200">
-					{isPasswordMatch ? (
-						"Las contraseñas no coinciden. Por favor verifica."
-					) : (
-						"Por favor completa todos los campos requeridos en esta sección para continuar."
-					)
-					}
+					{isPasswordMatch
+						? "Las contraseñas no coinciden. Por favor verifica."
+						: "Por favor completa todos los campos requeridos en esta sección para continuar."}
 				</div>
 			)}
 
 			{!isPart2Valid && formPart === 2 && (
 				<div className="text-sm mb-5 font-extralight text-red-600 text-center bg-red-50 p-3 rounded-md border border-red-200">
-					Por favor completa todos los campos requeridos en esta sección para continuar.
+					Por favor completa todos los campos requeridos en esta sección para
+					continuar.
 				</div>
 			)}
 
 			{formPart === 1 && (
-
 				<button
-				type="button"
-				onClick={handleChangePart}
-				disabled={loading || !isPart1Valid}
-				className="w-[85%] mb-3 flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
-			>
-				Continuar
-			</button>
+					type="button"
+					onClick={handleChangePart}
+					disabled={loading || !isPart1Valid}
+					className="w-[85%] mb-3 flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
+				>
+					Continuar
+				</button>
 			)}
 
 			{formPart === 2 && (
 				<div className="w-full grid grid-cols-[30%_70%] gap-2">
 					<button
-					type="button"
-					onClick={() => setFormPart(1)}
-					disabled={loading}
-					className="w-full mb-3 flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
+						type="button"
+						onClick={() => setFormPart(1)}
+						disabled={loading}
+						className="w-full mb-3 flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
 					>
 						Volver
 					</button>
 					<button
-					type="submit"
-					disabled={loading || !isPart2Valid}
-					className="w-full mb-3 flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
-				>
-					{loading ? (
-						<div className="flex items-center">
-							<div className="animate-spin  rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-							Registrando...
-						</div>
-					) : (
-						"Registrarme"
-					)}
-				</button>
-			</div>
-				
+						type="submit"
+						disabled={loading || !isPart2Valid}
+						className="w-full mb-3 flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
+					>
+						{loading ? (
+							<div className="flex items-center">
+								<div className="animate-spin  rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+								Registrando...
+							</div>
+						) : (
+							"Registrarme"
+						)}
+					</button>
+				</div>
 			)}
 
 			{error && (
