@@ -19,7 +19,7 @@ import {
     setupPassword,
     forgotPassword,
     resetPassword,
-    traditionalLogin,
+    login,
     register
 } from '../controllers/auth/index.js';
 
@@ -50,7 +50,7 @@ const router = express.Router();
 
 // ==================== RUTAS DE AUTENTICACIÓN ====================
 router.post('/auth/google', authLimiter, validateGoogleAuth, googleAuth);
-router.post('/auth/login', authLimiter, validateTraditionalLogin, traditionalLogin);
+router.post('/auth/login', authLimiter, validateTraditionalLogin, login);
 router.post('/auth/register', authLimiter, validateTraditionalLogin, register);     //http://localhost:5000/api/auth/register
 router.post('/auth/logout', authLimiter, authenticateToken, logout);
 router.get('/auth/me', apiLimiter, authenticateToken, getMe);
