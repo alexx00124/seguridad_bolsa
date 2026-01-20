@@ -6,6 +6,7 @@ import { LogoLayout } from "../../assets/layout/LogoLayout.jsx";
 import { House } from "lucide-react";
 import { EmailLogin } from "../../components/auth/AuthForms/EmailLogin.jsx";
 import { EmailRegister } from "../../components/auth/AuthForms/EmailRegister.jsx";
+import { motion } from "framer-motion";
 
 export const LoginPage = () => {
 	const navigate = useNavigate();
@@ -25,10 +26,15 @@ export const LoginPage = () => {
 		}
 	};
 
+	const login =
+		"relative w-full max-w-md sm:max-w-xl md:max-w-2xl 2xl:max-w-7xl bg-white rounded-2xl sm:rounded-3xl md:rounded-[40px] shadow-2xl overflow-hidden px-0 md:px-10 py-0 md:py-6 border border-slate-200";
+	const register =
+		"relative w-full max-w-md sm:max-w-xl md:max-w-2xl 2xl:max-w-7xl bg-white rounded-2xl sm:rounded-3xl md:rounded-[40px] shadow-2xl overflow-hidden px-0 md:px-10 py-0 md:py-6 border border-slate-200 my-20 xl:my-0";
+
 	return (
 		<AuthRedirect>
 			{/* Fondo */}
-			<div className="relative min-h-screen bg-radial from-slate-50 from-50% to-slate-300">
+			<div className="relative min-h-screen flex bg-radial from-slate-50 from-50% to-slate-300">
 				{/* Header flotante (responsive) */}
 				<div className="fixed top-4 left-4 right-4 z-40 flex items-center justify-between">
 					<div className="pointer-events-auto">
@@ -46,36 +52,32 @@ export const LoginPage = () => {
 				</div>
 
 				{/* Contenido centrado */}
-				<div className="relative z-10 min-h-screen flex items-center justify-center py-24 sm:py-28">
+				<div className="relative z-10 w-full md:h-screen flex items-center justify-center ">
 					{/* Tarjeta */}
-					<div
-						className="
-              w-full
-              max-w-md
-              sm:max-w-xl
-              md:max-w-4xl
-              2xl:max-w-7xl
-              bg-white
-              rounded-2xl sm:rounded-3xl md:rounded-[60px]
-              shadow-2xl
-              overflow-hidden
-							px-0 md:px-10
-							py-0 md:py-6
-							border border-slate-200 
-            "
-					>
-						<div className="grid grid-cols-1 lg:grid-cols-2">
+					<div className={form === "login" ? login : register}>
+						<div className="absolute left-0 top-0 w-full h-3 bg-blue-500" />
+						<div className="h-full grid grid-cols-1 2xl:grid-cols-2">
 							{/* Izquierda */}
-							<div className="flex flex-col items-center justify-center px-8 md:px-0 2xl:pl-3 py-10 sm:py-12 md:py-14">
-								<div className="w-full text-center lg:text-left">
-									<h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-slate-800">
+							<div className="flex flex-col justify-center items-center md:items-start px-6 2xl:px-0 py-10 2xl:py-0">
+								<div className="w-full text-center 2xl:text-left">
+									<motion.h1
+										className="text-3xl sm:text-4xl md:text-5xl font-bold text-slate-800"
+										initial={{ opacity: 0, x: -20 }}
+										animate={{ opacity: 1, x: 0 }}
+										transition={{ duration: 1, delay: 0.2 }}
+									>
 										{form === "login" ? "Bienvenido" : "Regístrate"}
-									</h1>
+									</motion.h1>
 
-									<p className="mt-2 text-sm sm:text-base text-slate-500">
+									<motion.p
+										className="mt-2 text-sm sm:text-base text-slate-500"
+										initial={{ opacity: 0, x: -20 }}
+										animate={{ opacity: 1, x: 0 }}
+										transition={{ duration: 1 }}
+									>
 										Por favor ingresa tus datos para{" "}
 										{form === "login" ? "iniciar sesión" : "registrarte"}.
-									</p>
+									</motion.p>
 								</div>
 
 								<div className="mt-7 w-full">
@@ -83,14 +85,14 @@ export const LoginPage = () => {
 								</div>
 
 								{/* Separador */}
-								<div className="my-6 flex w-full max-w-md items-center gap-4">
+								<div className="my-6 flex w-full items-center gap-4">
 									<div className="h-px flex-1 bg-slate-200" />
 									<span className="text-xs text-slate-400">O</span>
 									<div className="h-px flex-1 bg-slate-200" />
 								</div>
 
 								{/* Toggle */}
-								<div className="w-full max-w-md flex justify-center lg:text-left text-sm text-slate-600">
+								<div className="w-full flex justify-center lg:text-left text-sm text-slate-600">
 									{form === "login" ? (
 										<p>
 											¿No tienes una cuenta?{" "}
@@ -118,9 +120,12 @@ export const LoginPage = () => {
 							</div>
 
 							{/* Derecha (solo en pantallas grandes) */}
-							<div className="hidden lg:block py-6 pl-10 pr-3">
-								<div className="h-full w-full rounded-[50px] ring-2 ring-slate-200 overflow-hidden">
-									<img
+							<div className="h-full pl-10 pr-3 items-center justify-center hidden 2xl:flex">
+								<div className="w-full 2xl:h-[95%] rounded-[30px] ring-2 ring-slate-200 overflow-hidden">
+									<motion.img
+										initial={{ scale: 1.1 }}
+										animate={{ scale: 1 }}
+										transition={{ duration: 1.5 }}
 										src="/auth-img.jpg"
 										alt="Visual"
 										className="h-full w-full object-cover"
