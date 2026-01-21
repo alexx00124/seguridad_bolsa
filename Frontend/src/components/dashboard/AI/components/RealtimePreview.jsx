@@ -1,7 +1,5 @@
-import React from "react";
 import {
 	DocumentTextIcon,
-	UserIcon,
 	BriefcaseIcon,
 	AcademicCapIcon,
 } from "@heroicons/react/24/outline";

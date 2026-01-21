@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContextt";
 import { googleAuthFunctions } from "../../auth/GoogleAuth/googleAuth.functions";
@@ -39,7 +39,7 @@ export const ProtectedRoute = ({ children }) => {
 				const status = await googleAuthFunctions.checkAuthStatus();
 				setDoubleAuthStatus(status);
 				setHasCheckedDoubleAuth(true);
-			} catch (error) {
+			} catch (_error) {
 				setDoubleAuthStatus({ bothCompleted: false });
 				setHasCheckedDoubleAuth(true);
 			} finally {
