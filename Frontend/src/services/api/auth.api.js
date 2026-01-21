@@ -59,6 +59,11 @@ class AuthAPI {
 		return response.data;
 	}
 
+	async registerWithEmail(formData) {
+		const response = await apiClient.post("/auth/register", formData);
+		return response.data;
+	}
+
 	// Nuevas funciones para onboarding
 	// Eliminar estas funciones:
 	// - updateOnboardingStep
