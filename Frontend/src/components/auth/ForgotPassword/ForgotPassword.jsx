@@ -1,10 +1,12 @@
 import React, { useState } from "react";
+import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import { LogoLayout } from "../../../assets/layout/LogoLayout.jsx";
 import { authAPI } from "../../../services/api/auth.api.js";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "../../../utils/constants.js";
 
 export const ForgotPassword = () => {
+	const { executeRecaptcha } = useGoogleReCaptcha();
 	const [email, setEmail] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [message, setMessage] = useState("");
@@ -12,44 +14,39 @@ export const ForgotPassword = () => {
 	const navigate = useNavigate();
 
 	const handleSubmit = async (e) => {
-		e.preventDefault();
-		setLoading(true);
-		setError("");
-		setMessage("");
+	  e.preventDefault();
+	  setLoading(true);
+	  setError("");
+	  setMessage("");
 
-		// Validación básica del email
-		if (!email || !email.includes("@")) {
-			setError("Por favor ingresa un email válido");
-			setLoading(false);
-			return;
-		}
+	  if (!executeRecaptcha) {
+	    setError("reCAPTCHA no está listo. Intenta de nuevo.");
+	    setLoading(false);
+	    return;
+	  }
 
-		try {
-			const response = await authAPI.forgotPassword(email);
-			setMessage(
-				"Se ha enviado un enlace de recuperación a tu correo electrónico",
-			);
-		} catch (error) {
-			if (error.response?.status === 400) {
-				const errorMessage =
-					error.response?.data?.message || error.response?.data?.error;
-				if (errorMessage) {
-					setError(errorMessage);
-				} else {
-					setError("Datos inválidos. Verifica que el email sea correcto.");
-				}
-			} else if (error.response?.status === 500) {
-				setError("Error interno del servidor. Inténtalo más tarde.");
-			} else {
-				setError(
-					error.response?.data?.error ||
-						"Error al enviar el correo de recuperación",
-				);
-			}
-		} finally {
-			setLoading(false);
-		}
+	  try {
+	    // 🔐 Generar token con acción correcta
+	    const recaptchaToken = await executeRecaptcha("forgot_password");
+
+	    await authAPI.forgotPassword({
+	      email: email.trim().toLowerCase(),
+	      recaptchaToken,
+	    });
+
+	    setMessage("Se ha enviado un enlace de recuperación a tu correo electrónico");
+	  } catch (error) {
+	    if (error.response?.status === 403) {
+	      setError("Verificación de seguridad fallida.");
+	    } else {
+	      setError("Error al enviar el correo de recuperación.");
+	    }
+	  } finally {
+	    setLoading(false);
+	  }
 	};
+
+
 
 	const handleBackToLogin = () => {
 		navigate(ROUTES.AUTH);

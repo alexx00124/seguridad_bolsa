@@ -23,32 +23,50 @@ enum TokenType {
 model Role {
   id       Int           @id @default(autoincrement())
   name     String        @unique
-  usuarios UsuarioInfo[]
+  users    UserInfo[]
 
-  @@map("roles")
+}
+//Para el login tradicional
+model UserAuth {
+  id                String       @id @default(uuid()) @db.Uuid
+  userId            String       @unique @db.Uuid
+  password          String
+  isVerified        Boolean      @default(false)
+  verificationToken String?    @unique
+  resetTokenExpiry  DateTime?
+  lastLoginAt       DateTime?
+  email             String
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  user         UserInfo  @relation(fields: [userId], references: [id])
+
+
 }
 
-model UsuarioAuth {
-  id              Int          @id @default(autoincrement())
-  usuarioId       Int          @unique
-  contrasena      String?
-  isVerified      Boolean      @default(false)
+//Para el login con Google, este no lo toque
+model GoogleAuth {
+  id                String       @id @default(uuid()) @db.Uuid
+  userId            String       @unique @db.Uuid
+  password          String?
+  isVerified        Boolean      @default(false)
   verificationToken String?    @unique
   resetTokenExpiry  DateTime?
   hasCustomPassword Boolean    @default(false)
-  lastLoginAt     DateTime?
-  emailDomain     String?
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  lastLoginAt       DateTime?
+  emailDomain       String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 
-  usuario         UsuarioInfo  @relation(fields: [usuarioId], references: [id])
+  user         UserInfo  @relation(fields: [userId], references: [id])
 
-  @@map("usuario_auth")
+
 }
 
-model UsuarioInfo {
-  id                  Int      @id @default(autoincrement())
-  email               String   @unique
+//Información principal del usuario
+model UserInfo {
+  id                  String   @id @default(uuid()) @db.Uuid
+  email               String   @unique 
   roleId              Int      @default(2)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
@@ -57,41 +75,55 @@ model UsuarioInfo {
   googleDriveLinked   Boolean  @default(false)
 
   // Relación hacia autenticación
-  auth UsuarioAuth?
+  auth UserAuth?
+  googleAuth        GoogleAuth?
 
   // Relaciones
   role         Role           @relation(fields: [roleId], references: [id])
-  perfil       UsuarioPerfil?
+  perfil       UserProfile?
   curriculum   Curriculum?    @relation(fields: [curriculumId], references: [id])
   tokens       Token[]
-  curriculumId Int?
+  curriculumId String? @db.Uuid
 
   @@index([email])
   @@index([roleId])
 }
 
-
-
-model UsuarioPerfil {
-  id              Int          @id @default(autoincrement())
-  usuarioId       Int          @unique
-  primerNombre    String?
-  segundoNombre   String?
-  primerApellido  String?
-  segundoApellido String?
-  tipoDocumento   String?
-  numeroDocumento String?
-  imagenPerfil    String? // ID o URL del archivo en almacenamiento externo
-  hojaDeVida      String? // ID o URL del archivo en almacenamiento externo
-  usuario         UsuarioInfo  @relation(fields: [usuarioId], references: [id])
-  Curriculum      Curriculum[]
-
-  @@index([usuarioId])
+//Enum para tipos de documento
+enum DocumentType {
+  CC
+  TI
+  CE
+  PASSPORT
 }
 
+
+//Información del perfil del usuario
+model UserProfile {
+  id                String       @id @default(uuid()) @db.Uuid
+  userId            String       @unique @db.Uuid
+  firstName         String
+  secondName        String?
+  firstLastName     String
+  secondLastName    String
+  documentType      DocumentType
+  documentNumber    String
+  phoneNumber       String
+  country           String
+  city              String
+  birthDate         DateTime
+  profilePicture    String? // ID o URL del archivo en almacenamiento externo
+  curriculum        String? // ID o URL del archivo en almacenamiento externo
+  user         UserInfo  @relation(fields: [userId], references: [id])
+  Curriculum      Curriculum[]
+
+  @@index([userId ])
+}
+
+//Esto no lo toque, solo el ID y la relación con el usuarioId, la cambié a string para hacerlo compatible con UUID's :)
 model Curriculum {
-  id                  Int           @id @default(autoincrement())
-  usuarioId           Int // Hacer obligatorio y no único
+  id                  String       @id @default(uuid()) @db.Uuid
+  userId              String       @db.Uuid// Hacer obligatorio y no único
   portfolio           String?
   professionalProfile String?
   technicalSkills     Json? // Array o JSON de habilidades técnicas
@@ -101,17 +133,17 @@ model Curriculum {
   projects            Json? // Array de proyectos
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
-  perfil              UsuarioPerfil @relation(fields: [usuarioId], references: [id])
-  UsuarioInfo         UsuarioInfo[]
+  profile             UserProfile @relation(fields: [userId], references: [id])
+  UserInfo            UserInfo[]
 
-  @@index([usuarioId])
-  @@map("curricula")
+  @@index([userId])
 }
 
+//Esto tampoco :v
 model Token {
-  id                Int         @id @default(autoincrement())
-  usuarioId         Int
-  token             String      @unique
+  id                Int        @id @default(autoincrement())
+  userId            String     @db.Uuid
+  token             String     @unique
   type              TokenType
   userAgent         String?
   ipAddress         String?
@@ -123,10 +155,9 @@ model Token {
   replacedById      Int?
   replacedBy        Token?      @relation("TokenReplacement", fields: [replacedById], references: [id])
   replacing         Token[]     @relation("TokenReplacement")
-  usuario           UsuarioInfo @relation(fields: [usuarioId], references: [id])
+  user              UserInfo @relation(fields: [userId], references: [id])
 
   @@index([token])
-  @@index([usuarioId, type])
+  @@index([userId, type])
   @@index([type, expiresAt]) // Útil para limpieza de tokens expirados
-  @@map("tokens")
 }

@@ -1,6 +1,5 @@
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-
 import { AuthRedirect } from "../../components/common/AuthRedirect/AuthRedirect.jsx";
 import { LogoLayout } from "../../assets/layout/LogoLayout.jsx";
 import { House } from "lucide-react";
@@ -119,6 +118,39 @@ export const LoginPage = () => {
 								</div>
 							</div>
 
+						<div className="w-full text-center">
+							{form == "login" ? (
+								<p>
+								¿No tienes una cuenta?{" "}
+								<span
+									className="text-blue-600 font-medium hover:underline cursor-pointer"
+									onClick={() => handleChange()}
+								>
+									Registrate
+								</span>
+							</p>
+							) : (
+								<p>
+								¿Ya tienes una cuenta?{" "}
+								<span
+									className="text-blue-600 font-medium hover:underline cursor-pointer"
+									onClick={() => handleChange()}
+								>
+									Iniciar Sesión
+								</span>
+							</p>
+							)
+						}
+						</div>
+
+						{/* Separador */}
+
+						{/* Enlace recuperar contraseña */}
+
+						{/* Decorativos internos */}
+						<div className="absolute -bottom-6 -right-6 w-12 h-12 bg-blue-100 rounded-full"></div>
+						<div className="absolute top-4 left-1 w-8 h-8 bg-purple-100 rounded-full"></div>
+						<div className="absolute top-1/2 -right-4 w-6 h-6 bg-indigo-200 rounded-full"></div>
 							{/* Derecha (solo en pantallas grandes) */}
 							<div className="h-full pl-10 pr-3 items-center justify-center hidden 2xl:flex">
 								<div className="w-full 2xl:h-[95%] rounded-[30px] ring-2 ring-slate-200 overflow-hidden">

@@ -1,5 +1,6 @@
 import express from 'express';
 import { authenticateToken, requireRole, optionalAuth } from '../middleware/auth.js';
+import { verifyRecaptcha } from "../middleware/recaptchaMiddleware.js";
 import {
     validateGoogleAuth,
     validatePerfilUpdate,
@@ -19,7 +20,8 @@ import {
     setupPassword,
     forgotPassword,
     resetPassword,
-    traditionalLogin
+    traditionalLogin,
+    register
 } from '../controllers/auth/index.js';
 
 import { getUsers, getUserById, updateUserRole } from '../controllers/userController.js';
@@ -49,7 +51,8 @@ const router = express.Router();
 
 // ==================== RUTAS DE AUTENTICACIÓN ====================
 router.post('/auth/google', authLimiter, validateGoogleAuth, googleAuth);
-router.post('/auth/login', authLimiter, validateTraditionalLogin, traditionalLogin);
+router.post('/auth/login', authLimiter, verifyRecaptcha("login", 0.3), validateTraditionalLogin,  traditionalLogin);
+router.post('/auth/register', authLimiter, verifyRecaptcha("register", 0.3), validateTraditionalLogin, register);     //http://localhost:5000/api/auth/register
 router.post('/auth/logout', authLimiter, authenticateToken, logout);
 router.get('/auth/me', apiLimiter, authenticateToken, getMe);
 
@@ -59,7 +62,7 @@ router.get('/auth/google/drive/callback', authenticateToken, handleGoogleDriveCa
 
 // Rutas de contraseña
 router.post('/auth/setup-password', authLimiter, authenticateToken, validatePasswordSetup, setupPassword);
-router.post('/auth/forgot-password', authLimiter, validateForgotPassword, forgotPassword);
+router.post('/auth/forgot-password', authLimiter, verifyRecaptcha("forgot_password", 0.3), validateForgotPassword, forgotPassword);
 router.post('/auth/reset-password', passwordResetLimiter, validateResetPassword, resetPassword);
 
 // ==================== RUTAS DE USUARIOS ====================
