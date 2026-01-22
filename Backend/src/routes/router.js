@@ -46,6 +46,9 @@ import iaRoutes from '../modules/ia/index.js';
 import clientRoutes from '../modules/jobs/client/clientRoutes.js';
 import scrapingRoutes from '../modules/jobs/ws/websocket/scrapingRoutes.js';
 import syncRoutes from '../modules/jobs/ws/sync/syncRoutes.js';
+import  {getDocumentTypes}  from '../controllers/documentTypeController.js';
+import  {getCountries} from '../controllers/countryController.js';
+import {getCities} from '../controllers/cityController.js';
 
 const router = express.Router();
 
@@ -55,6 +58,9 @@ router.post('/auth/login', authLimiter, verifyRecaptcha("login", 0.3), validateT
 router.post('/auth/register', authLimiter, verifyRecaptcha("register", 0.3), validateTraditionalLogin, register);     //http://localhost:5000/api/auth/register
 router.post('/auth/logout', authLimiter, authenticateToken, logout);
 router.get('/auth/me', apiLimiter, authenticateToken, getMe);
+router.get('/auth/DocumentTypes', apiLimiter, authLimiter, getDocumentTypes);   //http://localhost:5000/api/auth/DocumentTypes
+router.get('/auth/Countries', apiLimiter, authLimiter, getCountries); //http://localhost:5000/api/auth/Countries
+router.get('/auth/Cities', apiLimiter, authLimiter, getCities) //http://localhost:5000/api/auth/Cities
 
 // Google Drive OAuth (para subir a Drive del usuario)
 router.get('/auth/google/drive/url', apiLimiter, authenticateToken, getGoogleDriveAuthUrl);
