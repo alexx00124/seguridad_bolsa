@@ -12,7 +12,7 @@
     "db:init": "node scripts/initRoles.js",
     "db:backup": "node scripts/backup.js",
     "lint": "biome lint --error-on-warnings .",
-    "lint-staged": "lint-staged",
+    "lint-staged": "lint-staged --verbose",
     "format": "biome format --write .",
     "prisma:generate": "prisma generate",
     "prisma:generate:accelerate": "prisma generate --no-engine",
@@ -28,11 +28,11 @@
   "lint-staged": {
     "**/*.{js,mjs}": [
       "biome format --write",
-      "biome lint --error-on-warnings"
+      "biome lint --error-on-warnings --verbose"
     ]
   },
   "prisma": {
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/Seed.js"
   },
   "author": "los del valle",
   "license": "ISC",
