@@ -58,9 +58,9 @@ router.post('/auth/login', authLimiter, verifyRecaptcha("login", 0.3), validateT
 router.post('/auth/register', authLimiter, verifyRecaptcha("register", 0.3), validateTraditionalLogin, register);     //http://localhost:5000/api/auth/register
 router.post('/auth/logout', authLimiter, authenticateToken, logout);
 router.get('/auth/me', apiLimiter, authenticateToken, getMe);
-router.get('/auth/DocumentTypes', apiLimiter, authLimiter, getDocumentTypes);   //http://localhost:5000/api/auth/DocumentTypes
-router.get('/auth/Countries', apiLimiter, authLimiter, getCountries); //http://localhost:5000/api/auth/Countries
-router.get('/auth/Cities', apiLimiter, authLimiter, getCities) //http://localhost:5000/api/auth/Cities
+router.get('/auth/Get/DocumentTypes', apiLimiter, authLimiter, getDocumentTypes);   //http://localhost:5000/api/auth/Get/DocumentTypes
+router.get('/auth/Get/Countries', apiLimiter, authLimiter, getCountries); //http://localhost:5000/api/auth/Get/Countries
+router.get('/auth/Get/Cities', apiLimiter, authLimiter, getCities) //http://localhost:5000/api/auth/Get/Cities
 
 // Google Drive OAuth (para subir a Drive del usuario)
 router.get('/auth/google/drive/url', apiLimiter, authenticateToken, getGoogleDriveAuthUrl);
