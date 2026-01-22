@@ -7,7 +7,7 @@
 		"dev": "vite",
 		"build": "vite build",
 		"lint": "biome lint --error-on-warnings ./src",
-		"lint-staged": "lint-staged",
+		"lint-staged": "lint-staged --verbose",
 		"preview": "vite preview",
 		"format": "biome format --write",
 		"prepare": "husky"
@@ -15,7 +15,7 @@
 	"lint-staged": {
 		"src/**/*.{js,jsx,ts,tsx}": [
 			"biome format --write",
-			"biome lint --error-on-warnings"
+			"biome lint --error-on-warnings --verbose"
 		]
 	},
 	"dependencies": {

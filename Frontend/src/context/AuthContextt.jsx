@@ -1,8 +1,13 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import {
+	createContext,
+	useContext,
+	useState,
+	useEffect,
+	useCallback,
+} from "react";
 import { cookieService } from "../services/auth/cookieService";
 import { authAPI } from "../services/api/auth.api";
 import { sessionStorageService } from "../services/utils/sessionStorageService";
-import { data } from "react-router-dom";
 
 const AuthContext = createContext();
 
@@ -23,11 +28,9 @@ export const AuthProvider = ({ children }) => {
 	const [needsPasswordSetup, setNeedsPasswordSetup] = useState(false);
 	const [isCheckingAuth, setIsCheckingAuth] = useState(false); // Flag para evitar llamadas concurrentes
 
-	useEffect(() => {
-		checkAuthStatus();
-	}, []);
+	// Función para revisar el estado de autenticación
 
-	const checkAuthStatus = async () => {
+	const checkAuthStatus = useCallback(async () => {
 		// Evitar llamadas concurrentes
 		if (isCheckingAuth) {
 			return;
@@ -96,6 +99,7 @@ export const AuthProvider = ({ children }) => {
 				sessionStorageService.clearAll();
 			}
 		} catch (error) {
+			console.error("Error revisando estado de autenticación:", error);
 			setIsAuthenticated(false);
 			setUser(null);
 			setNeedsPasswordSetup(false);
@@ -105,7 +109,11 @@ export const AuthProvider = ({ children }) => {
 			setLoading(false);
 			setIsCheckingAuth(false);
 		}
-	};
+	}, [isCheckingAuth]);
+
+	useEffect(() => {
+		checkAuthStatus();
+	}, [checkAuthStatus]);
 
 	// Función genérica para manejar respuesta de login
 	const handleLoginResponse = async (response) => {
@@ -149,7 +157,7 @@ export const AuthProvider = ({ children }) => {
 			const response = await authAPI.loginWithGoogle(googleToken);
 			return await handleLoginResponse(response);
 		} catch (error) {
-			throw error;
+			console.error("Error during Google login:", error);
 		}
 	};
 
@@ -159,7 +167,7 @@ export const AuthProvider = ({ children }) => {
 			const response = await authAPI.loginWithEmail(email, password);
 			return await handleLoginResponse(response);
 		} catch (error) {
-			throw error;
+			console.error("Error during email login:", error);
 		}
 	};
 
@@ -176,7 +184,7 @@ export const AuthProvider = ({ children }) => {
 			setUser(null);
 			setIsAuthenticated(false);
 			setNeedsPasswordSetup(false);
-		} catch (error) {
+		} catch (_error) {
 			// Limpiar datos locales incluso si falla la llamada al backend
 			cookieService.clearTokens();
 			sessionStorageService.clearAll();
@@ -206,6 +214,7 @@ export const AuthProvider = ({ children }) => {
 		loginWithEmail, // Nueva función
 		logout,
 		checkAuthStatus,
+		registerWithEmail,
 	};
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
