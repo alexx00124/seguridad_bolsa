@@ -53,19 +53,22 @@ export const register = async (req, res) => {
                   
                     perfil: {
                         create: {
-                            firstName: data.primerNombre,
-                            secondName: data.segundoNombre,
-                            firstLastName: data.primerApellido,
-                            secondLastName: data.segundoApellido,
-                            documentType: data.tipoDocumento,
-                            documentNumber: data.numeroDocumento,
-                            phoneNumber: data.telefono,
-                            country: data.pais,
-                            city: data.ciudad,
-                            birthDate: new Date(data.fechaNacimiento),
-                            profilePicture: data.picture
+                          firstName: data.primerNombre,
+                          secondName: data.segundoNombre,
+                          firstLastName: data.primerApellido,
+                          secondLastName: data.segundoApellido,
+                        
+                          documentTypeId: documentType.id,
+                          documentNumber: data.numeroDocumento,
+                        
+                          phoneNumber: data.telefono,
+                          country: data.pais,
+                          city: data.ciudad,
+                          birthDate: new Date(data.fechaNacimiento),
+                          profilePicture: data.picture
                         }
                     }
+
                 },
                 include: { role: true, auth: true, perfil: true }
             });
