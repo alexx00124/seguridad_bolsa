@@ -20,7 +20,7 @@ import {
     setupPassword,
     forgotPassword,
     resetPassword,
-    traditionalLogin,
+    login,
     register
 } from '../controllers/auth/index.js';
 
