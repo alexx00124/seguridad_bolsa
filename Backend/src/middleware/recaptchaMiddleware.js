@@ -3,6 +3,16 @@ import axios from 'axios';
 export const verifyRecaptcha = (action, minScore = 0.5) => {
   return async (req, res, next) => {
     try {
+      if (!process.env.RECAPTCHA_SECRET_KEY) {
+        if (process.env.NODE_ENV !== 'production') {
+          console.warn('reCAPTCHA deshabilitado: falta RECAPTCHA_SECRET_KEY');
+          return next();
+        }
+        return res.status(500).json({
+          error: 'reCAPTCHA no configurado',
+        });
+      }
+
       const { RecaptchaToken } = req.body;
 
       if (!RecaptchaToken) {

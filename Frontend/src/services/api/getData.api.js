@@ -3,13 +3,18 @@ import apiClient from "../utils/apiClient";
 class DataAPI {
 	async getDocumentType() {
 		try {
-			const response = await apiClient.get("/document-types");
+			const response = await apiClient.get("/auth/Get/DocumentTypes");
 
 			if (response.status === 200) {
 				// Asegurarse de que los datos son un array
-				return Array.isArray(response.data)
+				const data = Array.isArray(response.data)
 					? response.data
 					: (response.data?.data ?? []);
+
+				return data.map((item) => ({
+					...item,
+					nombre: item.nombre ?? item.name,
+				}));
 			}
 
 			return [{ nombre: "the document types aren't available" }];
@@ -21,13 +26,18 @@ class DataAPI {
 
 	async getCountries() {
 		try {
-			const response = await apiClient.get("/countries");
+			const response = await apiClient.get("/auth/Get/Countries");
 
 			if (response.status === 200) {
 				// Asegurarse de que los datos son un array
-				return Array.isArray(response.data)
+				const data = Array.isArray(response.data)
 					? response.data
 					: (response.data?.data ?? []);
+
+				return data.map((item) => ({
+					...item,
+					nombre: item.nombre ?? item.name,
+				}));
 			}
 
 			return [{ nombre: "the countries aren't available" }];
@@ -39,13 +49,18 @@ class DataAPI {
 
 	async getCities() {
 		try {
-			const response = await apiClient.get("/cities");
+			const response = await apiClient.get("/auth/Get/Cities");
 
 			if (response.status === 200) {
 				// Asegurarse de que los datos son un array
-				return Array.isArray(response.data)
+				const data = Array.isArray(response.data)
 					? response.data
 					: (response.data?.data ?? []);
+
+				return data.map((item) => ({
+					...item,
+					nombre: item.nombre ?? item.name,
+				}));
 			}
 
 			return [{ nombre: "the cities aren't available" }];

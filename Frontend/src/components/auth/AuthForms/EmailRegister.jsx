@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContextt";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
+import { dataAPI } from "../../../services/api/getData.api.js";
 
 export const EmailRegister = () => {
 	const { executeRecaptcha } = useGoogleReCaptcha();
@@ -65,7 +66,18 @@ export const EmailRegister = () => {
 		async function fetchDocumentTypes() {
 			try {
 				const data = await dataAPI.getDocumentType();
-				if (mounted) setDocumentTypes(data);
+				if (mounted) {
+					setDocumentTypes(data);
+					setFormData((prev) => {
+						if (prev.documentType || data.length === 0) {
+							return prev;
+						}
+						return {
+							...prev,
+							documentType: String(data[0]?.id ?? ""),
+						};
+					});
+				}
 			} catch (e) {
 				console.error("Error fetching document types:", e);
 				if (mounted)
@@ -107,9 +119,15 @@ export const EmailRegister = () => {
 		setFormData((prev) => ({
 			...prev,
 			[name]: value,
+			...(name === "country" ? { city: "" } : {}),
 		}));
 		console.log(formData);
 	};
+
+	const selectedCountryId = Number(formData.country);
+	const filteredCities = cities.filter(
+		(city) => Number(city.countryId) === selectedCountryId,
+	);
 
 	const handleChangePart = () => {
 		if (formPart === 1) {
@@ -129,13 +147,17 @@ export const EmailRegister = () => {
 		try {
 			// Generar token reCAPTCHA
 			const recaptchaToken = await executeRecaptcha("register");
+			const payload = {
+				...formData,
+				RecaptchaToken: recaptchaToken,
+			};
 
 			setFormData((prev) => ({
 				...prev,
 				RecaptchaToken: recaptchaToken,
 			}));
 
-			await registerWithEmail(formData);
+			await registerWithEmail(payload);
 
 			navigate("/dashboard");
 		} catch (error) {
@@ -476,7 +498,7 @@ export const EmailRegister = () => {
 								onChange={handleChange}
 								className="w-full px-3 py-2 mb-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
 							>
-								{cities.map((city) => (
+								{filteredCities.map((city) => (
 									<option key={city.id} value={city.id}>
 										{city.nombre}
 									</option>
