@@ -10,12 +10,16 @@ class AuthAPI {
 	}
 
 	// Nueva función para login tradicional
-	async loginWithEmail(email, password) {
-		const response = await apiClient.post("/auth/login", {
-			email,
-			password,
-		});
-		return response.data;
+	async loginWithEmail(payload) {
+	  const response = await apiClient.post("/auth/login", payload);
+	  return response.data;
+	}
+
+
+	async register(data) {
+	  // data incluye TODO + recaptchaToken
+	  const response = await apiClient.post("/auth/register", data);
+	  return response.data;
 	}
 
 	// Función obsoleta - mantenida para compatibilidad
@@ -44,11 +48,17 @@ class AuthAPI {
 		return response.data;
 	}
 
-	async forgotPassword(email) {
-		const payload = { email: email.trim() };
-		const response = await apiClient.post("/auth/forgot-password", payload);
-		return response.data;
+	async forgotPassword({ email, recaptchaToken }) {
+	  const payload = {
+	    email: email.trim(),
+	    recaptchaToken,
+	  };
+  
+	  const response = await apiClient.post("/auth/forgot-password", payload);
+	  return response.data;
 	}
+
+
 
 	async resetPassword(token, password, confirmPassword) {
 		const response = await apiClient.post("/auth/reset-password", {
@@ -56,6 +66,11 @@ class AuthAPI {
 			password,
 			confirmPassword,
 		});
+		return response.data;
+	}
+
+	async registerWithEmail(formData) {
+		const response = await apiClient.post("/auth/register", formData);
 		return response.data;
 	}
 

@@ -1,6 +1,8 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
+import { emailService } from '../src/services/emailService.js';
 import cookieParser from 'cookie-parser';
 import { router } from './routes/router.js';
 import { corsOptions, handleOptionsRequest } from '../config/cors.js';
@@ -60,6 +62,19 @@ export default async function startServer() {
     next();
   });
   console.log('📡 Middleware de IP real listo');
+
+  const smtpOk = await emailService.verifyConnection();
+  if (smtpOk) {
+    console.log("✅ SMTP listo");
+  } else {
+    console.warn("⚠️ SMTP NO disponible — los correos NO se enviarán");
+  }
+  console.log({
+    EMAIL_HOST: process.env.EMAIL_HOST,
+    EMAIL_PORT: process.env.EMAIL_PORT,
+    EMAIL_USER: process.env.EMAIL_USER
+  });
+
 
   // Rutas de la API
   app.use('/api', router);

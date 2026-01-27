@@ -11,6 +11,9 @@
     "start:prod": "NODE_ENV=production node -r dotenv/config server.js dotenv_config_path=.env.production",
     "db:init": "node scripts/initRoles.js",
     "db:backup": "node scripts/backup.js",
+    "lint": "biome lint --error-on-warnings .",
+    "lint-staged": "lint-staged --verbose",
+    "format": "biome format --write .",
     "prisma:generate": "prisma generate",
     "prisma:generate:accelerate": "prisma generate --no-engine",
     "prisma:studio:cloud": "prisma studio --browser none",
@@ -22,8 +25,14 @@
     "docker:dev": "docker run -p 5000:5000 -e NODE_ENV=development --env-file .env.local -v ${PWD}/prisma:/app/prisma bolsa-empleo-backend",
     "docker:prod": "docker run -p 5000:5000 -e NODE_ENV=production --env-file .env.production -v ${PWD}/data:/app/data bolsa-empleo-backend"
   },
+  "lint-staged": {
+    "**/*.{js,mjs}": [
+      "biome format --write",
+      "biome lint --error-on-warnings --verbose"
+    ]
+  },
   "prisma": {
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/Seed.js"
   },
   "author": "los del valle",
   "license": "ISC",
@@ -31,6 +40,7 @@
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "@prisma/extension-accelerate": "2.0.2",
+    "axios": "^1.13.2",
     "bcrypt": "^6.0.0",
     "body-parser": "1.20.3",
     "chalk": "5.4.1",
@@ -58,6 +68,8 @@
     "ws": "8.18.3"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.3.10",
+    "lint-staged": "^16.2.7",
     "prisma": "^5.22.0"
   }
 }

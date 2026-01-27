@@ -1,0 +1,13 @@
+{
+	"name": "bolsa-empleo",
+	"version": "1.0.0",
+	"private": true,
+	"scripts": {
+		"prepare": "husky",
+		"lint-staged": "cd Frontend && npm run lint-staged"
+	},
+	"devDependencies": {
+		"husky": "^9.1.7",
+		"lint-staged": "^16.2.7"
+	}
+}

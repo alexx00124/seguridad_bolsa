@@ -1,10 +1,12 @@
 import React, { useState } from "react";
+import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import { LogoLayout } from "../../../assets/layout/LogoLayout.jsx";
 import { authAPI } from "../../../services/api/auth.api.js";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "../../../utils/constants.js";
 
 export const ForgotPassword = () => {
+	const { executeRecaptcha } = useGoogleReCaptcha();
 	const [email, setEmail] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [message, setMessage] = useState("");
@@ -12,51 +14,46 @@ export const ForgotPassword = () => {
 	const navigate = useNavigate();
 
 	const handleSubmit = async (e) => {
-		e.preventDefault();
-		setLoading(true);
-		setError("");
-		setMessage("");
+	  e.preventDefault();
+	  setLoading(true);
+	  setError("");
+	  setMessage("");
 
-		// Validación básica del email
-		if (!email || !email.includes("@")) {
-			setError("Por favor ingresa un email válido");
-			setLoading(false);
-			return;
-		}
+	  if (!executeRecaptcha) {
+	    setError("reCAPTCHA no está listo. Intenta de nuevo.");
+	    setLoading(false);
+	    return;
+	  }
 
-		try {
-			const response = await authAPI.forgotPassword(email);
-			setMessage(
-				"Se ha enviado un enlace de recuperación a tu correo electrónico",
-			);
-		} catch (error) {
-			if (error.response?.status === 400) {
-				const errorMessage =
-					error.response?.data?.message || error.response?.data?.error;
-				if (errorMessage) {
-					setError(errorMessage);
-				} else {
-					setError("Datos inválidos. Verifica que el email sea correcto.");
-				}
-			} else if (error.response?.status === 500) {
-				setError("Error interno del servidor. Inténtalo más tarde.");
-			} else {
-				setError(
-					error.response?.data?.error ||
-						"Error al enviar el correo de recuperación",
-				);
-			}
-		} finally {
-			setLoading(false);
-		}
+	  try {
+	    // 🔐 Generar token con acción correcta
+	    const recaptchaToken = await executeRecaptcha("forgot_password");
+
+	    await authAPI.forgotPassword({
+	      email: email.trim().toLowerCase(),
+	      recaptchaToken,
+	    });
+
+	    setMessage("Se ha enviado un enlace de recuperación a tu correo electrónico");
+	  } catch (error) {
+	    if (error.response?.status === 403) {
+	      setError("Verificación de seguridad fallida.");
+	    } else {
+	      setError("Error al enviar el correo de recuperación.");
+	    }
+	  } finally {
+	    setLoading(false);
+	  }
 	};
+
+
 
 	const handleBackToLogin = () => {
 		navigate(ROUTES.AUTH);
 	};
 
 	return (
-		<div className="min-h-screen bg-slate-100 relative overflow-hidden">
+		<div className="min-h-screen bg-radial from-slate-50 from-50% to-slate-300 relative overflow-hidden">
 			{/* Logo superior */}
 			<LogoLayout />
 
@@ -67,10 +64,7 @@ export const ForgotPassword = () => {
 			<div className="absolute bottom-1/4 left-1/4 w-12 h-12 bg-slate-600 rounded-full opacity-10"></div>
 
 			{/* Formulario */}
-			<div
-				className="max-w-lg w-full relative z-10 mx-auto"
-				style={{ marginTop: "160px" }}
-			>
+			<div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-24 sm:py-28">
 				<div className="bg-white p-12 rounded-2xl shadow-lg border border-gray-200">
 					{/* Icono de usuario y título */}
 					<div className="text-center mb-8">
@@ -111,7 +105,7 @@ export const ForgotPassword = () => {
 									name="email"
 									type="email"
 									required
-									className="w-full px-5 py-5 pl-14 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white text-lg"
+									className="w-full px-5 py-3 pl-14 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white text-lg"
 									placeholder="tu-email@gmail.com"
 									value={email}
 									onChange={(e) => setEmail(e.target.value.trim())}
@@ -147,11 +141,11 @@ export const ForgotPassword = () => {
 							<button
 								onClick={handleSubmit}
 								disabled={loading || !email}
-								className="w-full flex justify-center py-5 px-4 border border-transparent text-lg font-semibold rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg"
+								className="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-semibold rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg"
 							>
 								{loading ? (
 									<div className="flex items-center">
-										<div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+										<div className=" animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
 										Enviando...
 									</div>
 								) : (
@@ -164,7 +158,7 @@ export const ForgotPassword = () => {
 							<button
 								onClick={handleBackToLogin}
 								style={{ cursor: "pointer" }}
-								className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 font-medium transition-all duration-200 text-sm inline-flex items-center px-4 py-2 rounded-lg border border-transparent hover:border-blue-200 active:scale-95 cursor-pointer"
+								className="text-blue-600 hover:text-blue-700  font-medium transition-all duration-200 text-sm inline-flex items-center px-4 py-2 rounded-lg border border-transparent active:scale-95 cursor-pointer"
 							>
 								<svg
 									className="w-4 h-4 mr-2"

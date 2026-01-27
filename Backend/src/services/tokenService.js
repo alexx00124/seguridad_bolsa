@@ -82,6 +82,11 @@ export class TokenService {
         });
     }
 
+    static generatePasswordResetToken() {
+        return crypto.randomBytes(32).toString('hex');
+    }
+
+
     static async validatePermanentToken(token) {
         const tokenRecord = await prisma.token.findUnique({
             where: { token },
