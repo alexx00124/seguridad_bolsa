@@ -13,9 +13,9 @@ export const verifyRecaptcha = (action, minScore = 0.5) => {
         });
       }
 
-      const { RecaptchaToken } = req.body;
+      const recaptchaToken = req.body?.recaptchaToken;
 
-      if (!RecaptchaToken) {
+      if (!recaptchaToken) {
         return res.status(403).json({
           error: 'Token reCAPTCHA requerido',
         });
@@ -24,7 +24,7 @@ export const verifyRecaptcha = (action, minScore = 0.5) => {
       const response = await axios.post('https://www.google.com/recaptcha/api/siteverify', null, {
         params: {
           secret: process.env.RECAPTCHA_SECRET_KEY,
-          response: RecaptchaToken,
+          response: recaptchaToken,
         },
       });
 

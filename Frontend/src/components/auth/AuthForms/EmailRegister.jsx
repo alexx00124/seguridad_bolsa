@@ -20,7 +20,6 @@ export const EmailRegister = () => {
 		city: "",
 		birthDate: "",
 		confirmPassword: "",
-		RecaptchaToken: "",
 	});
 
 	const [formPart, setFormPart] = useState(1);
@@ -149,13 +148,8 @@ export const EmailRegister = () => {
 			const recaptchaToken = await executeRecaptcha("register");
 			const payload = {
 				...formData,
-				RecaptchaToken: recaptchaToken,
+				recaptchaToken,
 			};
-
-			setFormData((prev) => ({
-				...prev,
-				RecaptchaToken: recaptchaToken,
-			}));
 
 			await registerWithEmail(payload);
 
