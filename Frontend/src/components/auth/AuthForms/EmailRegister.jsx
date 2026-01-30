@@ -164,6 +164,8 @@ export const EmailRegister = () => {
 		} catch (error) {
 			if (error.response?.status === 401) {
 				setError("Email o contraseña incorrectos.");
+			} else if (error.response?.status === 409) {
+				setError("El usuario ya existe. Inicia sesión.");
 			} else if (error.response?.status === 403) {
 				setError("Verificación de seguridad fallida.");
 			} else {
