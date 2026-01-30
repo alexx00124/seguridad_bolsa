@@ -4,6 +4,9 @@ Guia para agentes que trabajan en este repositorio. El proyecto tiene tres
 componentes principales: Backend (Node/Express), Frontend (React/Vite) y un
 microservicio de scraping (Node/Express). Esta guia resume comandos y estilo.
 
+## Comportamiento de la IA
+- La inteligencia artificial debe responder siempre en español
+
 ## Alcance rapido
 - Directorio raiz: `Bolsa_Empleo/`
 - Frontend: `Frontend/` (React 19 + Vite + Tailwind)
