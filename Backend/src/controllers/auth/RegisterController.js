@@ -21,6 +21,12 @@ export const register = async (req, res) => {
 
     console.log('👤 Usuario encontrado:', user ? 'EXISTE' : 'NO EXISTE');
 
+    if (user) {
+      return res.status(409).json({
+        error: 'El usuario ya existe. Inicia sesión.',
+      });
+    }
+
     if (!user) {
       console.log('🆕 Creando nuevo usuario...');
 
@@ -89,8 +95,9 @@ export const register = async (req, res) => {
 
     res.cookie('permanentToken', permanentToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production' ? true : false,
-      sameSite: process.env.NODE_ENV === 'production' ? 'lax' : 'none',
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      domain: process.env.NODE_ENV === 'production' ? process.env.COOKIE_DOMAIN : undefined,
       maxAge: 365 * 24 * 60 * 60 * 1000,
     });
 
@@ -102,6 +109,8 @@ export const register = async (req, res) => {
         role: user.role.name,
         perfil: user.perfil,
       },
+      permanentToken,
+      deviceFingerprint,
     });
   } catch (error) {
     console.error('❌ ERROR FINAL EN REGISTRO:', error);
