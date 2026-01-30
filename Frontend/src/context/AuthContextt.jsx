@@ -4,6 +4,7 @@ import {
 	useState,
 	useEffect,
 	useCallback,
+	useRef,
 } from "react";
 import { cookieService } from "../services/auth/cookieService";
 import { authAPI } from "../services/api/auth.api";
@@ -26,17 +27,17 @@ export const AuthProvider = ({ children }) => {
 	const [loading, setLoading] = useState(true);
 	const [isAuthenticated, setIsAuthenticated] = useState(false);
 	const [needsPasswordSetup, setNeedsPasswordSetup] = useState(false);
-	const [isCheckingAuth, setIsCheckingAuth] = useState(false); // Flag para evitar llamadas concurrentes
+	const isCheckingAuthRef = useRef(false); // Flag para evitar llamadas concurrentes
 
 	// Función para revisar el estado de autenticación
 
 	const checkAuthStatus = useCallback(async () => {
 		// Evitar llamadas concurrentes
-		if (isCheckingAuth) {
+		if (isCheckingAuthRef.current) {
 			return;
 		}
 
-		setIsCheckingAuth(true);
+		isCheckingAuthRef.current = true;
 		setLoading(true);
 
 		try {
@@ -57,46 +58,24 @@ export const AuthProvider = ({ children }) => {
 				return;
 			}
 
-			// Si no hay cache válido, verificar token
-			const token = cookieService.getPermanentToken();
+			// Si no hay cache válido, validar sesión vía cookie HTTP-only
+			const userData = await authAPI.getMe();
+			setUser(userData);
 
-			if (token && token !== "undefined") {
-				const userData = await authAPI.getMe();
-				setUser(userData);
+			const isUserAuthenticated = true;
+			setIsAuthenticated(isUserAuthenticated);
 
-				// Verificar que tenga ambas autenticaciones completas
-				const hasGoogleAuth = Boolean(userData.googleAuthCompleted);
-				const hasGoogleDrive = Boolean(userData.googleDriveLinked);
-				const bothCompleted = Boolean(userData.bothGoogleAuthsCompleted);
+			// Verificar si el usuario necesita configurar contraseña
+			const needsSetup = userData.needsPasswordSetup || false;
+			setNeedsPasswordSetup(needsSetup);
 
-				// Considerar autenticado si:
-				// 1. Tiene el flag bothCompleted del backend, O
-				// 2. Tiene ambas autenticaciones individuales, O
-				// 3. Tiene token válido (para mantener sesión en recargas)
-				const isUserAuthenticated =
-					bothCompleted || (hasGoogleAuth && hasGoogleDrive) || Boolean(token);
-				setIsAuthenticated(isUserAuthenticated);
+			// Guardar en cache para futuras consultas
+			sessionStorageService.setUserData(userData);
+			sessionStorageService.setAuthStatus(isUserAuthenticated, needsSetup);
 
-				// Verificar si el usuario necesita configurar contraseña
-				const needsSetup = userData.needsPasswordSetup || false;
-				setNeedsPasswordSetup(needsSetup);
-
-				// Guardar en cache para futuras consultas
-				sessionStorageService.setUserData(userData);
-				sessionStorageService.setAuthStatus(isUserAuthenticated, needsSetup);
-
-				// Guardar device fingerprint si está disponible
-				if (userData.deviceFingerprint) {
-					sessionStorageService.setDeviceFingerprint(
-						userData.deviceFingerprint,
-					);
-				}
-			} else {
-				setIsAuthenticated(false);
-				setUser(null);
-				setNeedsPasswordSetup(false);
-				cookieService.clearTokens();
-				sessionStorageService.clearAll();
+			// Guardar device fingerprint si está disponible
+			if (userData.deviceFingerprint) {
+				sessionStorageService.setDeviceFingerprint(userData.deviceFingerprint);
 			}
 		} catch (error) {
 			console.error("Error revisando estado de autenticación:", error);
@@ -107,9 +86,9 @@ export const AuthProvider = ({ children }) => {
 			sessionStorageService.clearAll();
 		} finally {
 			setLoading(false);
-			setIsCheckingAuth(false);
+			isCheckingAuthRef.current = false;
 		}
-	}, [isCheckingAuth]);
+	}, []);
 
 	useEffect(() => {
 		checkAuthStatus();
@@ -130,8 +109,7 @@ export const AuthProvider = ({ children }) => {
 			throw new Error("No se recibió permanentToken del backend");
 		}
 
-		// ❗ NO probar cookies — no podemos leer HTTP-only
-		// ❗ NO guardar token con cookieService — el servidor ya la envió
+		// La cookie HTTP-only se encarga de la sesión
 
 		setUser(userData);
 		setIsAuthenticated(true);
@@ -168,6 +146,7 @@ export const AuthProvider = ({ children }) => {
 			return await handleLoginResponse(response);
 		} catch (error) {
 			console.error("Error during email login:", error);
+			throw error;
 		}
 	};
 
@@ -198,9 +177,10 @@ export const AuthProvider = ({ children }) => {
 	const registerWithEmail = async (formData) => {
 		try {
 			const response = await authAPI.registerWithEmail(formData);
-			return response;
+			return await handleLoginResponse(response);
 		} catch (error) {
 			console.error("Error during registration:", error);
+			throw error;
 		}
 	};
 
