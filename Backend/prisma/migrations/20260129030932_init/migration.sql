@@ -1,15 +1,12 @@
 -- CreateEnum
 CREATE TYPE "TokenType" AS ENUM ('ACCESS', 'REFRESH', 'PERMANENT', 'GOOGLE_ACCESS', 'GOOGLE_REFRESH', 'VERIFICATION', 'RESET');
 
--- CreateEnum
-CREATE TYPE "DocumentType" AS ENUM ('CC', 'TI', 'CE', 'PASSPORT');
-
 -- CreateTable
-CREATE TABLE "roles" (
+CREATE TABLE "Role" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
 
-    CONSTRAINT "roles_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "Role_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -46,6 +43,35 @@ CREATE TABLE "GoogleAuth" (
 );
 
 -- CreateTable
+CREATE TABLE "document_types" (
+    "id" SERIAL NOT NULL,
+    "code" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "countryCode" TEXT NOT NULL,
+
+    CONSTRAINT "document_types_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "countries" (
+    "id" SERIAL NOT NULL,
+    "name" TEXT NOT NULL,
+    "iso2" TEXT NOT NULL,
+    "iso3" TEXT,
+
+    CONSTRAINT "countries_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "cities" (
+    "id" SERIAL NOT NULL,
+    "name" TEXT NOT NULL,
+    "countryId" INTEGER NOT NULL,
+
+    CONSTRAINT "cities_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "UserInfo" (
     "id" UUID NOT NULL,
     "email" TEXT NOT NULL,
@@ -64,11 +90,11 @@ CREATE TABLE "UserInfo" (
 CREATE TABLE "UserProfile" (
     "id" UUID NOT NULL,
     "userId" UUID NOT NULL,
-    "fisrstName" TEXT NOT NULL,
+    "firstName" TEXT NOT NULL,
     "secondName" TEXT,
     "firstLastName" TEXT NOT NULL,
     "secondLastName" TEXT NOT NULL,
-    "documentType" "DocumentType" NOT NULL,
+    "documentTypeId" INTEGER NOT NULL,
     "documentNumber" TEXT NOT NULL,
     "phoneNumber" TEXT NOT NULL,
     "country" TEXT NOT NULL,
@@ -98,7 +124,7 @@ CREATE TABLE "Curriculum" (
 );
 
 -- CreateTable
-CREATE TABLE "tokens" (
+CREATE TABLE "Token" (
     "id" SERIAL NOT NULL,
     "userId" UUID NOT NULL,
     "token" TEXT NOT NULL,
@@ -112,11 +138,11 @@ CREATE TABLE "tokens" (
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "replacedById" INTEGER,
 
-    CONSTRAINT "tokens_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "Token_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "roles_name_key" ON "roles"("name");
+CREATE UNIQUE INDEX "Role_name_key" ON "Role"("name");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "UserAuth_userId_key" ON "UserAuth"("userId");
@@ -129,6 +155,15 @@ CREATE UNIQUE INDEX "GoogleAuth_userId_key" ON "GoogleAuth"("userId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "GoogleAuth_verificationToken_key" ON "GoogleAuth"("verificationToken");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "document_types_code_countryCode_key" ON "document_types"("code", "countryCode");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "countries_iso2_key" ON "countries"("iso2");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "cities_countryId_name_key" ON "cities"("countryId", "name");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "UserInfo_email_key" ON "UserInfo"("email");
@@ -149,16 +184,16 @@ CREATE INDEX "UserProfile_userId_idx" ON "UserProfile"("userId");
 CREATE INDEX "Curriculum_userId_idx" ON "Curriculum"("userId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "tokens_token_key" ON "tokens"("token");
+CREATE UNIQUE INDEX "Token_token_key" ON "Token"("token");
 
 -- CreateIndex
-CREATE INDEX "tokens_token_idx" ON "tokens"("token");
+CREATE INDEX "Token_token_idx" ON "Token"("token");
 
 -- CreateIndex
-CREATE INDEX "tokens_userId_type_idx" ON "tokens"("userId", "type");
+CREATE INDEX "Token_userId_type_idx" ON "Token"("userId", "type");
 
 -- CreateIndex
-CREATE INDEX "tokens_type_expiresAt_idx" ON "tokens"("type", "expiresAt");
+CREATE INDEX "Token_type_expiresAt_idx" ON "Token"("type", "expiresAt");
 
 -- AddForeignKey
 ALTER TABLE "UserAuth" ADD CONSTRAINT "UserAuth_userId_fkey" FOREIGN KEY ("userId") REFERENCES "UserInfo"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -167,10 +202,16 @@ ALTER TABLE "UserAuth" ADD CONSTRAINT "UserAuth_userId_fkey" FOREIGN KEY ("userI
 ALTER TABLE "GoogleAuth" ADD CONSTRAINT "GoogleAuth_userId_fkey" FOREIGN KEY ("userId") REFERENCES "UserInfo"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "UserInfo" ADD CONSTRAINT "UserInfo_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "roles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "cities" ADD CONSTRAINT "cities_countryId_fkey" FOREIGN KEY ("countryId") REFERENCES "countries"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserInfo" ADD CONSTRAINT "UserInfo_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "Role"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "UserInfo" ADD CONSTRAINT "UserInfo_curriculumId_fkey" FOREIGN KEY ("curriculumId") REFERENCES "Curriculum"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserProfile" ADD CONSTRAINT "UserProfile_documentTypeId_fkey" FOREIGN KEY ("documentTypeId") REFERENCES "document_types"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "UserProfile" ADD CONSTRAINT "UserProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "UserInfo"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -179,7 +220,7 @@ ALTER TABLE "UserProfile" ADD CONSTRAINT "UserProfile_userId_fkey" FOREIGN KEY (
 ALTER TABLE "Curriculum" ADD CONSTRAINT "Curriculum_userId_fkey" FOREIGN KEY ("userId") REFERENCES "UserProfile"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "tokens" ADD CONSTRAINT "tokens_replacedById_fkey" FOREIGN KEY ("replacedById") REFERENCES "tokens"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "Token" ADD CONSTRAINT "Token_replacedById_fkey" FOREIGN KEY ("replacedById") REFERENCES "Token"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "tokens" ADD CONSTRAINT "tokens_userId_fkey" FOREIGN KEY ("userId") REFERENCES "UserInfo"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Token" ADD CONSTRAINT "Token_userId_fkey" FOREIGN KEY ("userId") REFERENCES "UserInfo"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
