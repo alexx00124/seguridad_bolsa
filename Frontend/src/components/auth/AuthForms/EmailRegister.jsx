@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContextt";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
+import { dataAPI } from "../../../services/api/getData.api.js";
 
 export const EmailRegister = () => {
 	const { executeRecaptcha } = useGoogleReCaptcha();
@@ -19,12 +20,12 @@ export const EmailRegister = () => {
 		city: "",
 		birthDate: "",
 		confirmPassword: "",
-		RecaptchaToken: "",
 	});
 
 	const [formPart, setFormPart] = useState(1);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
+	const [isRecaptchaReady, setIsRecaptchaReady] = useState(false);
 	const [documentTypes, setDocumentTypes] = useState([]);
 	const [countries, setCountries] = useState([]);
 	const [cities, setCities] = useState([]);
@@ -65,7 +66,18 @@ export const EmailRegister = () => {
 		async function fetchDocumentTypes() {
 			try {
 				const data = await dataAPI.getDocumentType();
-				if (mounted) setDocumentTypes(data);
+				if (mounted) {
+					setDocumentTypes(data);
+					setFormData((prev) => {
+						if (prev.documentType || data.length === 0) {
+							return prev;
+						}
+						return {
+							...prev,
+							documentType: String(data[0]?.id ?? ""),
+						};
+					});
+				}
 			} catch (e) {
 				console.error("Error fetching document types:", e);
 				if (mounted)
@@ -102,14 +114,26 @@ export const EmailRegister = () => {
 		};
 	}, []);
 
+	useEffect(() => {
+		if (executeRecaptcha) {
+			setIsRecaptchaReady(true);
+		}
+	}, [executeRecaptcha]);
+
 	const handleChange = (e) => {
 		const { name, value } = e.target;
 		setFormData((prev) => ({
 			...prev,
 			[name]: value,
+			...(name === "country" ? { city: "" } : {}),
 		}));
 		console.log(formData);
 	};
+
+	const selectedCountryId = Number(formData.country);
+	const filteredCities = cities.filter(
+		(city) => Number(city.countryId) === selectedCountryId,
+	);
 
 	const handleChangePart = () => {
 		if (formPart === 1) {
@@ -129,18 +153,19 @@ export const EmailRegister = () => {
 		try {
 			// Generar token reCAPTCHA
 			const recaptchaToken = await executeRecaptcha("register");
-
-			setFormData((prev) => ({
-				...prev,
-				RecaptchaToken: recaptchaToken,
-			}));
-
-			await registerWithEmail(formData);
+			const payload = {
+				...formData,
+				recaptchaToken,
+			};
+			console.log("[register] payload", payload);
+			await registerWithEmail(payload);
 
 			navigate("/dashboard");
 		} catch (error) {
 			if (error.response?.status === 401) {
 				setError("Email o contraseña incorrectos.");
+			} else if (error.response?.status === 409) {
+				setError("El usuario ya existe. Inicia sesión.");
 			} else if (error.response?.status === 403) {
 				setError("Verificación de seguridad fallida.");
 			} else {
@@ -476,7 +501,7 @@ export const EmailRegister = () => {
 								onChange={handleChange}
 								className="w-full px-3 py-2 mb-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
 							>
-								{cities.map((city) => (
+								{filteredCities.map((city) => (
 									<option key={city.id} value={city.id}>
 										{city.nombre}
 									</option>
@@ -562,7 +587,7 @@ export const EmailRegister = () => {
 					</button>
 					<button
 						type="submit"
-						disabled={loading || !isPart2Valid}
+						disabled={loading || !isPart2Valid || !isRecaptchaReady}
 						className="w-full mb-3 flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
 					>
 						{loading ? (
@@ -574,6 +599,12 @@ export const EmailRegister = () => {
 							"Registrarme"
 						)}
 					</button>
+				</div>
+			)}
+
+			{formPart === 2 && !isRecaptchaReady && (
+				<div className="text-xs text-gray-500 text-center">
+					Cargando verificación de seguridad...
 				</div>
 			)}
 

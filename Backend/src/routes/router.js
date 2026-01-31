@@ -59,6 +59,8 @@ import { getCountries } from '../controllers/countryController.js';
 import { getCities } from '../controllers/cityController.js';
 
 const router = express.Router();
+//Pruebas
+
 
 // ==================== RUTAS DE AUTENTICACIÓN ====================
 router.post('/auth/google', authLimiter, validateGoogleAuth, googleAuth);

@@ -3,9 +3,19 @@ import axios from 'axios';
 export const verifyRecaptcha = (action, minScore = 0.5) => {
   return async (req, res, next) => {
     try {
-      const { RecaptchaToken } = req.body;
+      if (!process.env.RECAPTCHA_SECRET_KEY) {
+        if (process.env.NODE_ENV !== 'production') {
+          console.warn('reCAPTCHA deshabilitado: falta RECAPTCHA_SECRET_KEY');
+          return next();
+        }
+        return res.status(500).json({
+          error: 'reCAPTCHA no configurado',
+        });
+      }
 
-      if (!RecaptchaToken) {
+      const recaptchaToken = req.body?.recaptchaToken;
+
+      if (!recaptchaToken) {
         return res.status(403).json({
           error: 'Token reCAPTCHA requerido',
         });
@@ -14,7 +24,7 @@ export const verifyRecaptcha = (action, minScore = 0.5) => {
       const response = await axios.post('https://www.google.com/recaptcha/api/siteverify', null, {
         params: {
           secret: process.env.RECAPTCHA_SECRET_KEY,
-          response: RecaptchaToken,
+          response: recaptchaToken,
         },
       });
 
