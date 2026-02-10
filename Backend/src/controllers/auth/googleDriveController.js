@@ -60,7 +60,7 @@ export const handleGoogleDriveCallback = async (req, res) => {  // Funcion para 
     );
 
     // 5. Marcar al usuario como que ya otorgó permisos de Google Drive
-    await prisma.usuarioInfo.update({ //Actualiza el campo googleDriveLinked a true en la tabla de usuario para indicar que tiene Google Drive vinculado.
+    await prisma.userInfo.update({ //Actualiza el campo googleDriveLinked a true en la tabla de usuario para indicar que tiene Google Drive vinculado.
       where: { id: req.user.id },
       data: { googleDriveLinked: true }
     });

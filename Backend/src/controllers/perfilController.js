@@ -36,7 +36,9 @@ export const getPerfil = async (req, res) => {
         if (perfilCache.size > 200) {
             const oldEntries = Array.from(perfilCache.entries())
                 .filter(([, value]) => (Date.now() - value.timestamp) > PERFIL_CACHE_TTL);
-            oldEntries.forEach(([key]) => perfilCache.delete(key));
+            oldEntries.forEach(([key]) => {
+                perfilCache.delete(key);
+            });
         }
 
         res.json({
@@ -120,7 +122,7 @@ export const updatePerfil = async (req, res) => {   // Funcion exportada que act
 
 export const deletePerfil = async (req, res) => {   // Funcion exportada encargada de eliminar un perfil en dado caso
     try {
-        const usuario = await prisma.usuarioInfo.findUnique({
+        const usuario = await prisma.userInfo.findUnique({
             where: { id: req.user.id },
             include: {
                 perfil: true,

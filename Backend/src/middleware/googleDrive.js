@@ -19,7 +19,7 @@ export const ensureDriveLinked = async (req, res, next) => {  // Función middle
 
     // Si no se encuentra un token de actualización válido, actualiza el estado de vinculación de Google Drive a falso en la base de datos (usando .catch() para ignorar posibles errores)
     if (!refresh) { 
-      await prisma.usuarioInfo.update({ where: { id: userId }, data: { googleDriveLinked: false } }).catch(() => {});
+      await prisma.userInfo.update({ where: { id: userId }, data: { googleDriveLinked: false } }).catch(() => {});
       return res.status(400).json({
         error: 'Cuenta de Google Drive no vinculada',
         action: 'Visita /api/auth/google/drive/url para vincular tu cuenta (requiere estar autenticado)'

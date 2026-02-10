@@ -30,7 +30,7 @@ export const googleAuth = async (req, res) => {
         console.log("🔎 Buscando usuario por email:", userInfo.email);
 
         // Buscar usuario existente
-        let usuario = await prisma.usuarioInfo.findUnique({
+        let usuario = await prisma.userInfo.findUnique({
             where: { email: userInfo.email },
             include: { role: true, auth: true, perfil: true }
         });
@@ -52,7 +52,7 @@ export const googleAuth = async (req, res) => {
                 return res.status(500).json({ error: 'Rol por defecto no encontrado' });
             }
 
-            usuario = await prisma.usuarioInfo.create({
+            usuario = await prisma.userInfo.create({
                 data: {
                     email: userInfo.email,
                     roleId: defaultRole.id,
@@ -82,7 +82,7 @@ export const googleAuth = async (req, res) => {
         } else {
             console.log("♻️ Usuario existente, actualizando...");
 
-            await prisma.usuarioInfo.update({
+            await prisma.userInfo.update({
                 where: { id: usuario.id },
                 data: {
                     isFirstLogin: false,

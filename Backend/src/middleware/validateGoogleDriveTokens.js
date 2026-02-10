@@ -20,7 +20,7 @@ export const validateGoogleDriveTokens = async (req, res, next) => {    // Expor
 
         if (!refresh) {
             // Actualizar estado en BD
-            await prisma.usuarioInfo.update({
+            await prisma.userInfo.update({
                 where: { id: userId },
                 data: { googleDriveLinked: false }
             }).catch(() => { });
@@ -54,7 +54,7 @@ export const validateGoogleDriveTokens = async (req, res, next) => {    // Expor
                 data: { revoked: true }
             });
 
-            await prisma.usuarioInfo.update({
+            await prisma.userInfo.update({
                 where: { id: userId },
                 data: { googleDriveLinked: false }
             });

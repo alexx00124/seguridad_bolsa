@@ -118,7 +118,7 @@ export class GoogleDriveService {
   }
 
   static async markDriveAsUnlinked(userId) {
-    await prisma.usuarioInfo.update({
+    await prisma.userInfo.update({
       where: { id: userId },
       data: { googleDriveLinked: false }
     });

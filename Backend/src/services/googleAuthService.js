@@ -68,7 +68,7 @@ export class GoogleAuthService {
     static async validateGoogleAuthStatus(userId) {
         try {
             // Obtener información del usuario (UsuarioInfo es el modelo base)
-            const usuarioInfo = await prisma.usuarioInfo.findUnique({
+            const usuarioInfo = await prisma.userInfo.findUnique({
                 where: { id: userId }
             });
 

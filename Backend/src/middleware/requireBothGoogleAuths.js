@@ -19,7 +19,7 @@ export const requireBothGoogleAuths = async (req, res, next) => {
     }
 
     // Obtener estado de ambas autenticaciones
-    const usuario = await prisma.usuarioInfo.findUnique({
+    const usuario = await prisma.userInfo.findUnique({
       where: { id: userId },
       select: {
         googleAuthCompleted: true,
@@ -51,7 +51,7 @@ export const requireBothGoogleAuths = async (req, res, next) => {
     await drive.about.get({ fields: 'user' });
     
     // Tokens válidos, actualizar estado
-    await prisma.usuarioInfo.update({
+    await prisma.userInfo.update({
       where: { id: userId },
       data: { googleDriveLinked: true }
     });
@@ -88,7 +88,7 @@ export const requireGoogleAuth = async (req, res, next) => {
       return res.status(401).json({ error: 'No autenticado' });
     }
 
-    const usuario = await prisma.usuarioInfo.findUnique({
+    const usuario = await prisma.userInfo.findUnique({
       where: { id: userId },
       select: { googleAuthCompleted: true }
     });

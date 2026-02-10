@@ -140,7 +140,7 @@ if (!req.user) {
 Verifies that there's an authenticated user in the request.
 
 ```javascript
-const userWithRole = await prisma.usuarioInfo.findUnique({
+const userWithRole = await prisma.UserInfo.findUnique({
     where: { id: req.user.id },
     include: { role: true }
 });
@@ -249,7 +249,7 @@ Queries the database looking for non-revoked `google_refresh` tokens for the use
 
 ```javascript
 if (!refresh) {
-    await prisma.usuarioInfo.update({ where: { id: userId }, data: { googleDriveLinked: false } }).catch(() => {});
+    await prisma.UserInfo.update({ where: { id: userId }, data: { googleDriveLinked: false } }).catch(() => {});
 ```
 If no valid refresh token is found, updates the Google Drive linking status to false in the database (using `.catch()` to ignore possible errors).
 
@@ -454,7 +454,7 @@ try {
 Attempts to get the authenticated user's ID and verifies it exists; if not, returns an authentication error (HTTP 401).
 
 ```javascript
-const usuario = await prisma.usuarioInfo.findUnique({
+const usuario = await prisma.UserInfo.findUnique({
     where: { id: userId },
     select: {
         googleAuthCompleted: true,
@@ -493,7 +493,7 @@ if (!usuario.googleDriveLinked) {
 If Google Drive linking is not marked as complete, attempts to verify if the Drive tokens are valid in real-time.
 
 ```javascript
-await prisma.usuarioInfo.update({
+await prisma.UserInfo.update({
     where: { id: userId },
     data: { googleDriveLinked: true }
 });
@@ -543,7 +543,7 @@ try {
 Verifies that there is an authenticated user.
 
 ```javascript
-const usuario = await prisma.usuarioInfo.findUnique({
+const usuario = await prisma.UserInfo.findUnique({
     where: { id: userId },
     select: { googleAuthCompleted: true }
 });
@@ -611,7 +611,7 @@ Queries the database to check if a valid Google refresh token exists.
 
 ```javascript
 if (!refresh) {
-    await prisma.usuarioInfo.update({
+    await prisma.UserInfo.update({
         where: { id: userId },
         data: { googleDriveLinked: false }
     }).catch(() => { });
@@ -656,7 +656,7 @@ await prisma.token.updateMany({
 Marks all Google-related tokens as revoked in the database.
 
 ```javascript
-await prisma.usuarioInfo.update({
+await prisma.UserInfo.update({
     where: { id: userId },
     data: { googleDriveLinked: false }
 });

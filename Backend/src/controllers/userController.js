@@ -18,7 +18,7 @@ export const getUsers = async (req, res) => {   // Función exportada para obten
 
         //Ejecuta dos consultas en paralelo: una para obtener la lista paginada de usuarios incluyendo rol, perfil y datos de autenticación, y otra para contar el total de usuarios que coinciden con la búsqueda
         const [users, total] = await Promise.all([
-            prisma.usuarioInfo.findMany({
+            prisma.userInfo.findMany({
                 where,
                 skip,
                 take: limit,
@@ -35,7 +35,7 @@ export const getUsers = async (req, res) => {   // Función exportada para obten
                 },
                 orderBy: { id: 'desc' }
             }),
-            prisma.usuarioInfo.count({ where })
+            prisma.userInfo.count({ where })
         ]);
 
         res.json({
@@ -63,7 +63,7 @@ export const getUserById = async (req, res) => {
             return res.status(400).json({ error: 'ID de usuario inválido' });
         }
 
-        const user = await prisma.usuarioInfo.findUnique({
+        const user = await prisma.userInfo.findUnique({
             where: { id: userId },
             include: {
                 role: true,
@@ -114,7 +114,7 @@ export const updateUserRole = async (req, res) => {
         }
 
         // Actualizar el rol del usuario
-        const updatedUser = await prisma.usuarioInfo.update({
+        const updatedUser = await prisma.userInfo.update({
             where: { id: userId },
             data: { roleId },
             include: {
