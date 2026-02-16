@@ -1,11 +1,9 @@
 import axios from "axios";
 import { BASE_URL } from "../../../config/axiosSetup";
-import { cookieService } from "../auth/cookieService";
 import { sessionStorageService } from "./sessionStorageService";
 
 const apiClient = axios.create({
 	baseURL: BASE_URL,
-	withCredentials: true,
 	headers: {
 		"Content-Type": "application/json",
 	},
@@ -14,9 +12,9 @@ const apiClient = axios.create({
 // Interceptor para agregar token automáticamente
 apiClient.interceptors.request.use(
 	(config) => {
-		const token = cookieService.getPermanentToken();
-		if (token) {
-			config.headers.Authorization = `Bearer ${token}`;
+		const sessionId = sessionStorageService.getSessionId();
+		if (sessionId) {
+			config.headers.Authorization = `Session ${sessionId}`;
 		}
 		return config;
 	},
@@ -29,10 +27,7 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
 	(response) => response,
 	async (error) => {
-		// Si recibimos 401, significa que el token permanente es inválido
-		// No intentamos renovarlo, simplemente limpiamos y redirigimos
 		if (error.response?.status === 401) {
-			cookieService.clearTokens();
 			sessionStorageService.clearAll();
 
 			// Solo redirigir si no estamos ya en la página de auth

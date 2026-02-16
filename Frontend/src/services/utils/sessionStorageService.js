@@ -4,6 +4,7 @@ class SessionStorageService {
 		this.userKey = `${this.prefix}user_data`;
 		this.authStatusKey = `${this.prefix}auth_status`;
 		this.deviceFingerprintKey = `${this.prefix}device_fingerprint`;
+		this.sessionKey = `${this.prefix}session_id`;
 	}
 
 	// Verificar si sessionStorage está disponible
@@ -13,7 +14,7 @@ class SessionStorageService {
 			sessionStorage.setItem(test, test);
 			sessionStorage.removeItem(test);
 			return true;
-		} catch (e) {
+		} catch (_e) {
 			return false;
 		}
 	}
@@ -30,7 +31,7 @@ class SessionStorageService {
 			};
 			sessionStorage.setItem(this.userKey, JSON.stringify(dataToStore));
 			return true;
-		} catch (error) {
+		} catch (_error) {
 			return false;
 		}
 	}
@@ -52,9 +53,13 @@ class SessionStorageService {
 			}
 
 			// Remover metadatos antes de retornar
-			const { timestamp, expiresAt, ...userData } = data;
+			const {
+				timestamp: _timestamp,
+				expiresAt: _expiresAt,
+				...userData
+			} = data;
 			return userData;
-		} catch (error) {
+		} catch (_error) {
 			this.clearUserData();
 			return null;
 		}
@@ -73,7 +78,7 @@ class SessionStorageService {
 			};
 			sessionStorage.setItem(this.authStatusKey, JSON.stringify(authData));
 			return true;
-		} catch (error) {
+		} catch (_error) {
 			return false;
 		}
 	}
@@ -98,7 +103,7 @@ class SessionStorageService {
 				isAuthenticated: data.isAuthenticated,
 				needsPasswordSetup: data.needsPasswordSetup,
 			};
-		} catch (error) {
+		} catch (_error) {
 			this.clearAuthStatus();
 			return null;
 		}
@@ -111,9 +116,35 @@ class SessionStorageService {
 		try {
 			sessionStorage.setItem(this.deviceFingerprintKey, fingerprint);
 			return true;
-		} catch (error) {
+		} catch (_error) {
 			return false;
 		}
+	}
+
+	setSessionId(sessionId) {
+		if (!this.isAvailable()) return false;
+		try {
+			sessionStorage.setItem(this.sessionKey, sessionId);
+			return true;
+		} catch (_error) {
+			return false;
+		}
+	}
+
+	getSessionId() {
+		if (!this.isAvailable()) return null;
+		try {
+			return sessionStorage.getItem(this.sessionKey);
+		} catch (_error) {
+			return null;
+		}
+	}
+
+	clearSessionId() {
+		if (!this.isAvailable()) return;
+		try {
+			sessionStorage.removeItem(this.sessionKey);
+		} catch (_error) {}
 	}
 
 	// Obtener device fingerprint
@@ -122,7 +153,7 @@ class SessionStorageService {
 
 		try {
 			return sessionStorage.getItem(this.deviceFingerprintKey);
-		} catch (error) {
+		} catch (_error) {
 			return null;
 		}
 	}
@@ -133,7 +164,7 @@ class SessionStorageService {
 
 		try {
 			sessionStorage.removeItem(this.userKey);
-		} catch (error) {}
+		} catch (_error) {}
 	}
 
 	// Limpiar estado de autenticación
@@ -142,7 +173,7 @@ class SessionStorageService {
 
 		try {
 			sessionStorage.removeItem(this.authStatusKey);
-		} catch (error) {}
+		} catch (_error) {}
 	}
 
 	// Limpiar device fingerprint
@@ -151,59 +182,7 @@ class SessionStorageService {
 
 		try {
 			sessionStorage.removeItem(this.deviceFingerprintKey);
-		} catch (error) {}
-	}
-
-	setDoubleAuthStatus(googleAuth, googleDrive, bothCompleted) {
-		if (!this.isAvailable()) return;
-
-		try {
-			const data = {
-				googleAuth: Boolean(googleAuth),
-				googleDrive: Boolean(googleDrive),
-				bothCompleted: Boolean(bothCompleted),
-				timestamp: Date.now(),
-				expiresAt: Date.now() + 5 * 60 * 1000,
-			};
-
-			sessionStorage.setItem("doubleAuthStatus", JSON.stringify(data));
-		} catch (error) {}
-	}
-
-	// Obtener estado de doble autenticación
-	getDoubleAuthStatus() {
-		if (!this.isAvailable()) return null;
-
-		try {
-			const stored = sessionStorage.getItem("doubleAuthStatus");
-			if (!stored) return null;
-
-			const data = JSON.parse(stored);
-
-			// Verificar si los datos han expirado
-			if (data.expiresAt && Date.now() > data.expiresAt) {
-				this.clearDoubleAuthStatus();
-				return null;
-			}
-
-			return {
-				googleAuth: data.googleAuth,
-				googleDrive: data.googleDrive,
-				bothCompleted: data.bothCompleted,
-			};
-		} catch (error) {
-			this.clearDoubleAuthStatus();
-			return null;
-		}
-	}
-
-	// Limpiar estado de doble autenticación
-	clearDoubleAuthStatus() {
-		if (!this.isAvailable()) return;
-
-		try {
-			sessionStorage.removeItem("doubleAuthStatus");
-		} catch (error) {}
+		} catch (_error) {}
 	}
 
 	// Limpiar todos los datos
@@ -211,7 +190,7 @@ class SessionStorageService {
 		this.clearUserData();
 		this.clearAuthStatus();
 		this.clearDeviceFingerprint();
-		this.clearDoubleAuthStatus();
+		this.clearSessionId();
 	}
 
 	// Verificar si hay datos válidos en cache

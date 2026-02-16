@@ -1,0 +1,158 @@
+generator client {
+	provider = "prisma-client-js"
+}
+
+datasource db {
+	provider = "postgresql"
+	url      = env("DATABASE_URL")
+}
+
+enum Rol {
+	ESTUDIANTE
+	FUNCIONARIO
+}
+
+enum SubtipoEstudiante {
+	ACTIVO
+	EGRESADO
+}
+
+enum TipoDocumento {
+	CC
+	CE
+	TI
+	PAS
+}
+
+enum ModalidadTrabajo {
+	PRESENCIAL
+	REMOTO
+	HIBRIDO
+}
+
+model Autenticacion {
+	id                 String             @id @default(uuid()) @db.Uuid
+	email              String             @unique
+	contraseniaIncritada String           @map("contrasenia_incritada")
+	rol                Rol
+	tipoDocumento      TipoDocumento      @map("tipo_documento")
+	numeroDocumento    String             @unique @map("numero_documento")
+	nombres            String
+	apellidos          String
+	subtipoEstudiante  SubtipoEstudiante? @map("subtipo_estudiante")
+
+	hojaDeVida         HojaDeVida[]
+	analisis           AnalisisCoincidencia[]
+	recomendaciones    Recomendacion[]
+	sesiones           Sesion[]
+
+	@@map("autenticacion")
+}
+
+model Sesion {
+	id          String        @id @default(uuid()) @db.Uuid
+	usuarioId   String        @db.Uuid @map("usuario_id")
+	sessionId   String        @unique @map("session_id")
+	expiraEn    DateTime      @map("expira_en")
+	revocado    Boolean       @default(false)
+	creadoEn    DateTime      @default(now()) @map("creado_en")
+
+	usuario     Autenticacion @relation(fields: [usuarioId], references: [id])
+
+	@@index([usuarioId])
+	@@map("sesiones")
+}
+
+model HojaDeVida {
+	id                  String        @id @default(uuid()) @db.Uuid
+	usuarioId           String        @db.Uuid @map("usuario_id")
+
+	tituloProfesional   String?       @map("titulo_profesional")
+	resumenProfesional  String?       @map("resumen_profesional") @db.Text
+
+	telefono            String?
+	emailContacto       String?       @map("email_contacto")
+	pais                String?
+	ciudad              String?
+	portafolio          String?
+
+	aniosExperiencia    Int?          @map("anios_experiencia")
+	nivelEducativo      String?       @map("nivel_educativo")
+
+	habilidades         String?
+	experiencia         String?
+	educacion           String?
+	certificaciones     String?
+	proyectos           String?
+
+	usuario             Autenticacion @relation(fields: [usuarioId], references: [id])
+	analisis            AnalisisCoincidencia[]
+
+	@@index([usuarioId])
+	@@map("hoja_de_vida")
+}
+
+model Trabajo {
+	id               String        @id @default(uuid()) @db.Uuid
+	titulo           String
+	descripcion      String        @db.Text
+	empresa          String
+
+	ubicacion        String?
+	modalidad        ModalidadTrabajo?
+	salarioMin       Decimal?      @map("salario_min") @db.Decimal(10, 2)
+	salarioMax       Decimal?      @map("salario_max") @db.Decimal(10, 2)
+
+	requisitos       Json?
+	habilidadesClave Json?         @map("habilidades_clave")
+
+	fuente           String?
+	urlOriginal      String?       @map("url_original")
+	scrapingId       String?       @db.Uuid @map("scraping_id")
+
+	activo           Boolean       @default(true)
+	fechaCreacion    DateTime?     @map("fecha_creacion")
+	actualizadoEn    DateTime?     @map("actualizado_en")
+
+	analisis         AnalisisCoincidencia[]
+
+	@@map("trabajos")
+}
+
+model AnalisisCoincidencia {
+	id         String        @id @default(uuid()) @db.Uuid
+
+	usuarioId  String        @db.Uuid @map("usuario_id")
+	hojaVidaId String        @db.Uuid @map("hoja_vida_id")
+	trabajoId  String        @db.Uuid @map("trabajo_id")
+
+	puntaje    Decimal       @db.Decimal(3, 2)
+
+	usuario    Autenticacion @relation(fields: [usuarioId], references: [id])
+	hojaDeVida HojaDeVida    @relation(fields: [hojaVidaId], references: [id])
+	trabajo    Trabajo       @relation(fields: [trabajoId], references: [id])
+	recomendacion Recomendacion?
+
+	@@index([usuarioId])
+	@@index([hojaVidaId])
+	@@index([trabajoId])
+	@@map("analisis_coincidencia")
+}
+
+model Recomendacion {
+	id                    String               @id @default(uuid()) @db.Uuid
+
+	usuarioId             String               @db.Uuid @map("usuario_id")
+	analisisCoincidenciaId String              @unique @map("analisis_coincidencia_id") @db.Uuid
+
+	planEstudio           String               @map("plan_estudio") @db.Text
+	recursos              Json?
+	duracionSemanas       Int?                 @map("duracion_semanas")
+	fechaCreacion         DateTime?            @map("fecha_creacion")
+
+	usuario               Autenticacion        @relation(fields: [usuarioId], references: [id])
+	analisisCoincidencia  AnalisisCoincidencia @relation(fields: [analisisCoincidenciaId], references: [id])
+
+	@@index([usuarioId])
+	@@map("recomendacion")
+}

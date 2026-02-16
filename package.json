@@ -4,10 +4,17 @@
 	"private": true,
 	"scripts": {
 		"prepare": "husky",
-		"lint-staged": "cd Frontend && npm run lint-staged"
+		"lint-staged": "cd Frontend && npm run lint-staged",
+		"dev:all": "concurrently -k -n gateway,auth,cv,jobs,matching,recommendation,scraping,frontend \"npm --prefix ApiGateway run dev\" \"npm --prefix services/ms-auth run dev\" \"npm --prefix services/ms-cv run dev\" \"npm --prefix services/ms-jobs run dev\" \"npm --prefix services/ms-matching run dev\" \"npm --prefix services/ms-recommendation run dev\" \"npm --prefix services/ms-scraping run dev\" \"npm --prefix Frontend run dev\"",
+		"prisma:sync": "node scripts/sync-prisma-client.js"
 	},
 	"devDependencies": {
+		"concurrently": "^9.2.0",
 		"husky": "^9.1.7",
-		"lint-staged": "^16.2.7"
+		"lint-staged": "^16.2.7",
+		"prisma": "^6.4.1"
+	},
+	"dependencies": {
+		"@prisma/client": "^6.4.1"
 	}
 }

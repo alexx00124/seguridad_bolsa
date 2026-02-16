@@ -1,18 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContextt";
 import { ROUTES } from "../../../utils/constants";
-import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 
 export const EmailLogin = () => {
-	const { executeRecaptcha } = useGoogleReCaptcha();
 	const [formData, setFormData] = useState({
 		email: "",
 		password: "",
 	});
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
-	const [isRecaptchaReady, setIsRecaptchaReady] = useState(false);
 	const [showPassword, setShowPassword] = useState(false);
 	const { loginWithEmail } = useAuth();
 	const navigate = useNavigate();
@@ -27,18 +24,10 @@ export const EmailLogin = () => {
 		e.preventDefault();
 		setLoading(true);
 		setError("");
-		if (!executeRecaptcha) {
-			setError("Verificación de seguridad no disponible. Intenta de nuevo.");
-			setLoading(false);
-			return;
-		}
 		try {
-			// Generar token reCAPTCHA
-			const recaptchaToken = await executeRecaptcha("login");
 			await loginWithEmail({
 				email: formData.email,
 				password: formData.password,
-				recaptchaToken, // enviado al backend
 			});
 			navigate("/dashboard");
 		} catch (error) {
@@ -53,12 +42,6 @@ export const EmailLogin = () => {
 			setLoading(false);
 		}
 	};
-
-	useEffect(() => {
-		if (executeRecaptcha) {
-			setIsRecaptchaReady(true);
-		}
-	}, [executeRecaptcha]);
 
 	return (
 		<form
@@ -159,7 +142,7 @@ export const EmailLogin = () => {
 
 			<button
 				type="submit"
-				disabled={loading || !isRecaptchaReady}
+				disabled={loading}
 				className="w-[85%] mb-3 flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
 			>
 				{loading ? (
@@ -171,12 +154,6 @@ export const EmailLogin = () => {
 					"Iniciar sesión"
 				)}
 			</button>
-
-			{!isRecaptchaReady && (
-				<div className="text-xs text-gray-500 text-center">
-					Cargando verificación de seguridad...
-				</div>
-			)}
 
 			{error && (
 				<div className="text-sm text-red-600 text-center bg-red-50 p-3 rounded-md border border-red-200">

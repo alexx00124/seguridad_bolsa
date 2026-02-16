@@ -2,18 +2,31 @@ import apiClient from "../../../../services/utils/apiClient";
 
 class ProfileAPI {
 	async getProfile() {
-		const response = await apiClient.get("/perfil");
-		return response.data;
+		const response = await apiClient.get("/auth/me");
+		const user = response.data.user || response.data;
+		const nombres = user.nombres || "";
+		const apellidos = user.apellidos || "";
+		const [primerNombre, ...restNombre] = nombres.split(" ");
+		const [primerApellido, ...restApellido] = apellidos.split(" ");
+
+		return {
+			perfil: {
+				primerNombre: primerNombre || "",
+				segundoNombre: restNombre.join(" ") || "",
+				primerApellido: primerApellido || "",
+				segundoApellido: restApellido.join(" ") || "",
+				tipoDocumento: user.tipoDocumento || "CC",
+				numeroDocumento: user.numeroDocumento || "",
+			},
+		};
 	}
 
-	async updateProfile(profileData) {
-		const response = await apiClient.put("/perfil", profileData);
-		return response.data;
+	async updateProfile(_profileData) {
+		throw new Error("Actualización de perfil no disponible en esta versión.");
 	}
 
 	async deleteProfile() {
-		const response = await apiClient.delete("/perfil");
-		return response.data;
+		throw new Error("Eliminación de perfil no disponible en esta versión.");
 	}
 }
 

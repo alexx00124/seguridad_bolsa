@@ -3,77 +3,17 @@ import apiClient from "../../../../services/utils/apiClient";
 class JobsAPI {
 	// Obtener lista de profesiones
 	async getProfessions() {
-		const response = await apiClient.get("/jobs/professions");
-		return response.data;
+		return { success: true, data: [] };
 	}
 
 	// Búsqueda simple de profesiones para autocompletado
-	async searchProfessions(query, limit = 8) {
-		try {
-			const response = await apiClient.post("/jobs/professions/search", {
-				search: query,
-			});
-
-			if (
-				response.data.success &&
-				response.data.data &&
-				response.data.data.professions
-			) {
-				// Convertir el array de strings a objetos con la estructura esperada
-				const professions = response.data.data.professions
-					.slice(0, limit)
-					.map((profession) => ({
-						text: profession.replace(/_/g, " "), // Convertir guiones bajos a espacios
-						type: "profession",
-						id: profession,
-						name: profession.replace(/_/g, " "), // Agregar campo name para compatibilidad
-					}));
-
-				return {
-					success: true,
-					data: professions,
-				};
-			}
-
-			return {
-				success: false,
-				data: [],
-			};
-		} catch (error) {
-			console.error("Error searching professions:", error);
-			return {
-				success: false,
-				data: [],
-				error: error.message,
-			};
-		}
+	async searchProfessions(_query, _limit = 8) {
+		return { success: true, data: [] };
 	}
 
 	// Filtrado de profesiones con estadísticas
-	async filterProfessions(filters = {}) {
-		try {
-			const params = new URLSearchParams();
-
-			if (filters.search) params.append("search", filters.search);
-			if (filters.location) params.append("location", filters.location);
-			if (filters.company) params.append("company", filters.company);
-			if (filters.salary) params.append("salary", filters.salary);
-			if (filters.experience) params.append("experience", filters.experience);
-			if (filters.contractType)
-				params.append("contractType", filters.contractType);
-			if (filters.remote) params.append("remote", filters.remote);
-			if (filters.page) params.append("page", filters.page);
-			if (filters.limit) params.append("limit", filters.limit);
-
-			const queryString = params.toString();
-			const url = `/jobs/professions/filter${queryString ? `?${queryString}` : ""}`;
-
-			const response = await apiClient.get(url);
-			return response.data;
-		} catch (error) {
-			console.error("Error filtering professions:", error);
-			throw error;
-		}
+	async filterProfessions(_filters = {}) {
+		return { success: true, data: [], pagination: { total: 0 } };
 	}
 
 	// Búsqueda de trabajos con sugerencias
@@ -83,17 +23,15 @@ class JobsAPI {
 		params.append("limit", limit);
 
 		const response = await apiClient.get(`/jobs?${params.toString()}`);
-		return response.data;
+		return normalizeJobsResponse(response.data);
 	}
 
 	// Iniciar proceso de scraping
-	async startScraping(profession, location, maxResults = 50) {
-		const response = await apiClient.post("/jobs/scraping/start", {
-			profession,
-			location,
-			maxResults,
-		});
-		return response.data;
+	async startScraping(_profession, _location, _maxResults = 50) {
+		return {
+			success: false,
+			message: "Scraping no disponible en esta version.",
+		};
 	}
 
 	// Obtener lista de trabajos con filtros completos
@@ -101,33 +39,12 @@ class JobsAPI {
 		const params = new URLSearchParams();
 
 		if (filters.search) params.append("search", filters.search);
-		if (filters.profession) params.append("profession", filters.profession);
-		if (filters.location) params.append("location", filters.location);
-		if (filters.company) params.append("company", filters.company);
-		if (filters.source) params.append("source", filters.source);
-
-		// ✅ Filtros por términos según backend
-		if (filters.salary) params.append("salary", filters.salary);
-		if (filters.experience) params.append("experience", filters.experience);
-		if (filters.contractType)
-			params.append("contractType", filters.contractType);
-
-		// Modalidad: buscar en el título de la oferta
-		if (filters.modalidad) {
-			const modalidadTerms = {
-				remoto: "remoto",
-				presencial: "presencial",
-			};
-			const searchTerm = modalidadTerms[filters.modalidad.toLowerCase()];
-			if (searchTerm) {
-				// Agregar el término de modalidad a la búsqueda general
-				const currentSearch = filters.search || "";
-				const modalidadSearch = currentSearch
-					? `${currentSearch} ${searchTerm}`
-					: searchTerm;
-				params.set("search", modalidadSearch);
-			}
-		}
+		if (filters.location) params.append("ubicacion", filters.location);
+		if (filters.company) params.append("empresa", filters.company);
+		if (filters.modalidad) params.append("modalidad", filters.modalidad);
+		if (filters.source) params.append("fuente", filters.source);
+		if (filters.salarioMin) params.append("salarioMin", filters.salarioMin);
+		if (filters.salarioMax) params.append("salarioMax", filters.salarioMax);
 
 		// Paginación
 		if (filters.page) params.append("page", filters.page);
@@ -140,20 +57,40 @@ class JobsAPI {
 			signal: options.signal, // ✅ soporta AbortController
 			timeout: 15000, // ✅ evita colgarse
 		});
-		return response.data;
+		return normalizeJobsResponse(response.data);
 	}
 
 	// Obtener estadísticas de trabajos
 	async getJobStats() {
-		const response = await apiClient.get("/jobs/stats");
-		return response.data;
+		return { success: false, data: null };
 	}
 
 	// Obtener estado de conexión
 	async getConnectionStatus() {
-		const response = await apiClient.get("/jobs/connection-status");
-		return response.data;
+		return { success: false, data: null };
 	}
 }
 
 export const jobsAPI = new JobsAPI();
+
+const normalizeJobsResponse = (data) => {
+	const rawItems = data.items || data.data || [];
+	const items = rawItems.map((job) => ({
+		...job,
+		title: job.title || job.titulo,
+		description: job.description || job.descripcion,
+		company: job.company || job.empresa,
+		location: job.location || job.ubicacion,
+		salaryMin: job.salaryMin || job.salarioMin,
+		salaryMax: job.salaryMax || job.salarioMax,
+	}));
+	return {
+		success: true,
+		data: items,
+		pagination: data.pagination || {
+			total: data.pagination?.total ?? items.length,
+			page: data.pagination?.page ?? 1,
+			limit: data.pagination?.limit ?? items.length,
+		},
+	};
+};

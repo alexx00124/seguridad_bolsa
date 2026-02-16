@@ -1,11 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { jobsAPI } from "../api/jobs.api";
 
 export const useJobSearch = () => {
 	const [suggestions, setSuggestions] = useState([]);
 	const [searchLoading, setSearchLoading] = useState(false);
 	const [searchError, setSearchError] = useState(null);
-	const [validProfessions, setValidProfessions] = useState(new Set()); // Nuevo estado
+	const [validProfessions] = useState(new Set());
 
 	// Función para buscar sugerencias (ofertas + profesiones)
 	const searchSuggestions = useCallback(async (query) => {
@@ -19,62 +19,26 @@ export const useJobSearch = () => {
 		setSearchError(null);
 
 		try {
-			// Buscar en paralelo ofertas y profesiones
-			const [jobsResponse, professionsResponse] = await Promise.all([
-				jobsAPI.searchJobs(query, 3),
-				jobsAPI.searchProfessions(query, 3),
-			]);
-
+			const jobsResponse = await jobsAPI.searchJobs(query, 3);
 			const combinedSuggestions = [];
 
-			// Agregar profesiones (tienen prioridad para scraping)
-			if (professionsResponse.success && professionsResponse.data) {
-				professionsResponse.data.forEach((profession) => {
-					if (
-						profession.name &&
-						profession.name.toLowerCase().includes(query.toLowerCase())
-					) {
-						combinedSuggestions.push({
-							text: profession.name,
-							type: "profession",
-							id: profession.id,
-						});
-						// Guardar en el registro de profesiones válidas
-						setValidProfessions(
-							(prev) => new Set([...prev, profession.name.toLowerCase()]),
-						);
-					}
-				});
-			}
-
-			// Agregar ofertas de trabajo (solo para búsqueda, no para scraping)
 			if (jobsResponse.success && jobsResponse.data) {
 				const uniqueJobTitles = [
-					...new Set(jobsResponse.data.map((job) => job.title)),
+					...new Set(jobsResponse.data.map((job) => job.titulo || job.title)),
 				]
-					.filter(
-						(title) =>
-							title && title.toLowerCase().includes(query.toLowerCase()),
-					)
-					.slice(0, 3);
+					.filter((title) => title?.toLowerCase().includes(query.toLowerCase()))
+					.slice(0, 8);
 
 				uniqueJobTitles.forEach((title) => {
-					// Evitar duplicados con profesiones
-					const isDuplicate = combinedSuggestions.some(
-						(s) => s.text.toLowerCase() === title.toLowerCase(),
-					);
-
-					if (!isDuplicate) {
-						combinedSuggestions.push({
-							text: title,
-							type: "job_offer",
-							id: null,
-						});
-					}
+					combinedSuggestions.push({
+						text: title,
+						type: "job_offer",
+						id: null,
+					});
 				});
 			}
 
-			setSuggestions(combinedSuggestions.slice(0, 8)); // Máximo 8 sugerencias
+			setSuggestions(combinedSuggestions.slice(0, 8));
 		} catch (error) {
 			console.error("Error searching suggestions:", error);
 			setSearchError("Error al buscar sugerencias");

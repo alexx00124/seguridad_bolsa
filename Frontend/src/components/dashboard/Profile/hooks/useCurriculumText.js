@@ -48,7 +48,7 @@ export const useCurriculumText = () => {
 				// Usar caché de sesión si existe y no se fuerza el refresh
 				if (cacheKey && !forceRefresh) {
 					const cached = getSessionCache(cacheKey);
-					if (cached && cached.data) {
+					if (cached?.data) {
 						setCurriculum(cached.data);
 						setLoading(false);
 						return;
@@ -58,8 +58,7 @@ export const useCurriculumText = () => {
 				const response = await curriculumTextAPI.getCurriculum();
 
 				// Extraer el curriculum de la respuesta si viene anidado
-				const curriculumData =
-					response.curriculum || response.data?.curriculum || response;
+				const curriculumData = response.cv || response.curriculum || response;
 				setCurriculum(curriculumData);
 
 				// Guardar en caché de sesión
@@ -99,7 +98,7 @@ export const useCurriculumText = () => {
 				const response =
 					await curriculumTextAPI.createOrUpdateCurriculum(curriculumData);
 				const updatedCurriculum =
-					response.curriculum || response.data?.curriculum || response;
+					response.cv || response.curriculum || response;
 				setCurriculum(updatedCurriculum);
 
 				// Actualizar caché de sesión inmediatamente después de guardar
@@ -163,7 +162,7 @@ export const useCurriculumText = () => {
 		if (!initialized.current) {
 			if (cacheKey) {
 				const cached = getSessionCache(cacheKey);
-				if (cached && cached.data) {
+				if (cached?.data) {
 					setCurriculum(cached.data);
 					setLoading(false);
 				} else {

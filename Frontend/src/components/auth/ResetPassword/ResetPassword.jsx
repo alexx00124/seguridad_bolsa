@@ -1,94 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { useSearchParams, useNavigate, Link } from "react-router-dom";
-import { authAPI } from "../../../services/api/auth.api";
+import { Link } from "react-router-dom";
 import { ROUTES } from "../../../utils/constants";
 
 export const ResetPassword = () => {
-	const [searchParams] = useSearchParams();
-	const navigate = useNavigate();
-	const [formData, setFormData] = useState({
-		password: "",
-		confirmPassword: "",
-	});
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState("");
-	const [token, setToken] = useState("");
-	const [showPassword, setShowPassword] = useState(false);
-	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-	useEffect(() => {
-		const tokenFromUrl = searchParams.get("token");
-		if (!tokenFromUrl) {
-			navigate(ROUTES.AUTH);
-		} else {
-			setToken(tokenFromUrl);
-		}
-	}, [searchParams, navigate]);
-
-	const handleChange = (e) => {
-		const { name, value } = e.target;
-		setFormData((prev) => ({
-			...prev,
-			[name]: value,
-		}));
-		setError("");
-	};
-
-	const validatePassword = (password) => {
-		if (password.length < 8) {
-			return "La contraseña debe tener al menos 8 caracteres";
-		}
-
-		const hasUppercase = /[A-Z]/.test(password);
-		const hasLowercase = /[a-z]/.test(password);
-		const hasNumber = /\d/.test(password);
-
-		if (!hasUppercase || !hasLowercase || !hasNumber) {
-			return "La contraseña debe contener al menos: una mayúscula (A-Z), una minúscula (a-z) y un número (0-9)";
-		}
-
-		return null;
-	};
-
-	const handleSubmit = async (e) => {
-		e.preventDefault();
-		setLoading(true);
-		setError("");
-
-		// Validate password strength
-		const passwordError = validatePassword(formData.password);
-		if (passwordError) {
-			setError(passwordError);
-			setLoading(false);
-			return;
-		}
-
-		if (formData.password !== formData.confirmPassword) {
-			setError("Las contraseñas no coinciden");
-			setLoading(false);
-			return;
-		}
-
-		try {
-			const response = await authAPI.resetPassword(
-				token,
-				formData.password,
-				formData.confirmPassword,
-			);
-			alert("Contraseña restablecida exitosamente");
-			navigate(ROUTES.AUTH);
-		} catch (error) {
-			console.error("Reset password error:", error);
-			if (error.response?.status === 400) {
-				setError(error.response?.data?.error || "Token inválido o expirado");
-			} else {
-				setError("Error al restablecer la contraseña");
-			}
-		} finally {
-			setLoading(false);
-		}
-	};
-
 	return (
 		<div className="min-h-screen bg-slate-100 flex items-center justify-center relative overflow-hidden py-12 px-4 sm:px-6 lg:px-8">
 			{/* Elementos decorativos */}
@@ -185,6 +98,7 @@ export const ResetPassword = () => {
 							viewBox="0 0 24 24"
 							xmlns="http://www.w3.org/2000/svg"
 						>
+							<title>Ir al inicio</title>
 							<path
 								strokeLinecap="round"
 								strokeLinejoin="round"
@@ -206,6 +120,7 @@ export const ResetPassword = () => {
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Icono de candado</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
@@ -217,155 +132,10 @@ export const ResetPassword = () => {
 						<h2 className="text-3xl font-bold text-gray-900 mb-2">
 							Restablecer <span className="text-blue-600">Contraseña</span>
 						</h2>
-						<p className="text-gray-600">Ingresa tu nueva contraseña</p>
+						<p className="text-gray-600">
+							Restablecimiento de contraseña no disponible por el momento.
+						</p>
 					</div>
-
-					<form className="space-y-6" onSubmit={handleSubmit}>
-						<div className="space-y-4">
-							<div>
-								<label
-									htmlFor="password"
-									className="block text-sm font-medium text-gray-700 mb-2"
-								>
-									Nueva contraseña
-								</label>
-								<div className="relative">
-									<input
-										id="password"
-										name="password"
-										type={showPassword ? "text" : "password"}
-										required
-										className="w-full px-4 py-3 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white"
-										placeholder="Mínimo 8 caracteres, mayúscula, minúscula y número"
-										value={formData.password}
-										onChange={handleChange}
-									/>
-									<button
-										type="button"
-										className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-blue-600 transition-colors"
-										onClick={() => setShowPassword(!showPassword)}
-									>
-										{showPassword ? (
-											<svg
-												className="h-5 w-5"
-												fill="none"
-												viewBox="0 0 24 24"
-												stroke="currentColor"
-											>
-												<path
-													strokeLinecap="round"
-													strokeLinejoin="round"
-													strokeWidth={2}
-													d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"
-												/>
-											</svg>
-										) : (
-											<svg
-												className="h-5 w-5"
-												fill="none"
-												viewBox="0 0 24 24"
-												stroke="currentColor"
-											>
-												<path
-													strokeLinecap="round"
-													strokeLinejoin="round"
-													strokeWidth={2}
-													d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-												/>
-												<path
-													strokeLinecap="round"
-													strokeLinejoin="round"
-													strokeWidth={2}
-													d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-												/>
-											</svg>
-										)}
-									</button>
-								</div>
-								<p className="mt-1 text-xs text-gray-500">
-									Debe contener al menos: una mayúscula (A-Z), una minúscula
-									(a-z) y un número (0-9)
-								</p>
-							</div>
-							<div>
-								<label
-									htmlFor="confirmPassword"
-									className="block text-sm font-medium text-gray-700 mb-2"
-								>
-									Confirmar contraseña
-								</label>
-								<div className="relative">
-									<input
-										id="confirmPassword"
-										name="confirmPassword"
-										type={showConfirmPassword ? "text" : "password"}
-										required
-										className="w-full px-4 py-3 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white"
-										placeholder="Confirma tu contraseña"
-										value={formData.confirmPassword}
-										onChange={handleChange}
-									/>
-									<button
-										type="button"
-										className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-blue-600 transition-colors"
-										onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-									>
-										{showConfirmPassword ? (
-											<svg
-												className="h-5 w-5"
-												fill="none"
-												viewBox="0 0 24 24"
-												stroke="currentColor"
-											>
-												<path
-													strokeLinecap="round"
-													strokeLinejoin="round"
-													strokeWidth={2}
-													d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"
-												/>
-											</svg>
-										) : (
-											<svg
-												className="h-5 w-5"
-												fill="none"
-												viewBox="0 0 24 24"
-												stroke="currentColor"
-											>
-												<path
-													strokeLinecap="round"
-													strokeLinejoin="round"
-													strokeWidth={2}
-													d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-												/>
-												<path
-													strokeLinecap="round"
-													strokeLinejoin="round"
-													strokeWidth={2}
-													d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-												/>
-											</svg>
-										)}
-									</button>
-								</div>
-							</div>
-						</div>
-
-						{error && (
-							<div className="text-red-600 text-sm text-center bg-red-50 p-3 rounded-lg border border-red-200">
-								{error}
-							</div>
-						)}
-
-						<div>
-							<button
-								type="submit"
-								disabled={loading}
-								className="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 transition-all duration-200 shadow-md hover:shadow-lg"
-							>
-								{loading ? "Restableciendo..." : "Restablecer contraseña"}
-							</button>
-						</div>
-					</form>
 				</div>
 			</div>
 		</div>

@@ -1,59 +1,11 @@
-import { useState, useEffect } from "react";
-import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
+import { useState } from "react";
 import { LogoLayout } from "../../../assets/layout/LogoLayout.jsx";
-import { authAPI } from "../../../services/api/auth.api.js";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "../../../utils/constants.js";
 
 export const ForgotPassword = () => {
-	const { executeRecaptcha } = useGoogleReCaptcha();
 	const [email, setEmail] = useState("");
-	const [loading, setLoading] = useState(false);
-	const [message, setMessage] = useState("");
-	const [error, setError] = useState("");
-	const [isRecaptchaReady, setIsRecaptchaReady] = useState(false);
 	const navigate = useNavigate();
-
-	useEffect(() => {
-		if (executeRecaptcha) {
-			setIsRecaptchaReady(true);
-		}
-	}, [executeRecaptcha]);
-
-	const handleSubmit = async (e) => {
-		e.preventDefault();
-		setLoading(true);
-		setError("");
-		setMessage("");
-
-		if (!executeRecaptcha) {
-			setError("reCAPTCHA no está listo. Intenta de nuevo.");
-			setLoading(false);
-			return;
-		}
-
-		try {
-			// 🔐 Generar token con acción correcta
-			const recaptchaToken = await executeRecaptcha("forgot_password");
-
-			await authAPI.forgotPassword({
-				email: email.trim().toLowerCase(),
-				recaptchaToken,
-			});
-
-			setMessage(
-				"Se ha enviado un enlace de recuperación a tu correo electrónico",
-			);
-		} catch (error) {
-			if (error.response?.status === 403) {
-				setError("Verificación de seguridad fallida.");
-			} else {
-				setError("Error al enviar el correo de recuperación.");
-			}
-		} finally {
-			setLoading(false);
-		}
-	};
 
 	const handleBackToLogin = () => {
 		navigate(ROUTES.AUTH);
@@ -72,7 +24,7 @@ export const ForgotPassword = () => {
 
 			{/* Formulario */}
 			<div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-24 sm:py-28">
-				<div className="bg-white p-12 rounded-2xl shadow-lg border border-gray-200">
+				<div className="bg-white p-12 rounded-2xl shadow-lg border border-gray-200 max-w-lg">
 					{/* Icono de usuario y título */}
 					<div className="text-center mb-8">
 						<div className="w-24 h-24 bg-blue-600 rounded-xl flex items-center justify-center mx-auto mb-6 shadow-md">
@@ -95,7 +47,7 @@ export const ForgotPassword = () => {
 							Recuperar contraseña
 						</h2>
 						<p className="text-gray-600 text-base">
-							Ingresa tu correo para recibir el enlace de recuperación
+							Esta funcionalidad no está disponible en esta versión.
 						</p>
 					</div>
 
@@ -112,7 +64,7 @@ export const ForgotPassword = () => {
 									id="email"
 									name="email"
 									type="email"
-									required
+									disabled
 									className="w-full px-5 py-3 pl-14 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white text-lg"
 									placeholder="tu-email@gmail.com"
 									value={email}
@@ -135,39 +87,8 @@ export const ForgotPassword = () => {
 							</div>
 						</div>
 
-						{error && (
-							<div className="text-red-600 text-sm text-center bg-red-50 p-3 rounded-lg border border-red-200">
-								{error}
-							</div>
-						)}
-						{message && (
-							<div className="text-green-700 text-sm text-center bg-green-50 p-3 rounded-lg border border-green-200">
-								{message}
-							</div>
-						)}
-
-						<div>
-							<button
-								type="button"
-								onClick={handleSubmit}
-								disabled={loading || !email || !isRecaptchaReady}
-								className="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-semibold rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg"
-							>
-								{loading ? (
-									<div className="flex items-center">
-										<div className=" animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-										Enviando...
-									</div>
-								) : (
-									"Enviar enlace"
-								)}
-							</button>
-
-							{!isRecaptchaReady && (
-								<div className="text-xs text-gray-500 text-center">
-									Cargando verificación de seguridad...
-								</div>
-							)}
+						<div className="text-xs text-gray-500 text-center">
+							Recuperación de contraseña pendiente de implementación.
 						</div>
 
 						<div className="text-center mt-6">

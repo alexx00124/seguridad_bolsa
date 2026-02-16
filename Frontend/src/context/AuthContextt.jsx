@@ -6,7 +6,6 @@ import {
 	useCallback,
 	useRef,
 } from "react";
-import { cookieService } from "../services/auth/cookieService";
 import { authAPI } from "../services/api/auth.api";
 import { sessionStorageService } from "../services/utils/sessionStorageService";
 
@@ -54,13 +53,12 @@ export const AuthProvider = ({ children }) => {
 				setIsAuthenticated(cachedAuthStatus.isAuthenticated);
 				setNeedsPasswordSetup(cachedAuthStatus.needsPasswordSetup);
 				setLoading(false);
-				setIsCheckingAuth(false);
 				return;
 			}
 
 			// Si no hay cache válido, validar sesión vía cookie HTTP-only
 			const userData = await authAPI.getMe();
-			setUser(userData);
+			setUser(userData.user || userData);
 
 			const isUserAuthenticated = true;
 			setIsAuthenticated(isUserAuthenticated);
@@ -78,11 +76,12 @@ export const AuthProvider = ({ children }) => {
 				sessionStorageService.setDeviceFingerprint(userData.deviceFingerprint);
 			}
 		} catch (error) {
-			console.error("Error revisando estado de autenticación:", error);
+			if (error.response?.status !== 401) {
+				console.error("Error revisando estado de autenticación:", error);
+			}
 			setIsAuthenticated(false);
 			setUser(null);
 			setNeedsPasswordSetup(false);
-			cookieService.clearTokens();
 			sessionStorageService.clearAll();
 		} finally {
 			setLoading(false);
@@ -96,20 +95,15 @@ export const AuthProvider = ({ children }) => {
 
 	// Función genérica para manejar respuesta de login
 	const handleLoginResponse = async (response) => {
-		const permanentToken =
-			response.permanentToken ||
-			response.accessToken ||
-			response.access_token ||
-			response.token;
-
+		const sessionId = response.sessionId;
 		const deviceFingerprint = response.deviceFingerprint;
 		const userData = response.user || response.data || response;
 
-		if (!permanentToken) {
-			throw new Error("No se recibió permanentToken del backend");
+		if (!sessionId) {
+			throw new Error("No se recibió sessionId del backend");
 		}
 
-		// La cookie HTTP-only se encarga de la sesión
+		sessionStorageService.setSessionId(sessionId);
 
 		setUser(userData);
 		setIsAuthenticated(true);
@@ -124,25 +118,13 @@ export const AuthProvider = ({ children }) => {
 			sessionStorageService.setDeviceFingerprint(deviceFingerprint);
 		}
 
-		sessionStorageService.clearDoubleAuthStatus();
-
 		return { success: true };
 	};
 
-	// Login con Google (mantener compatibilidad)
-	const loginWithGoogle = async (googleToken) => {
-		try {
-			const response = await authAPI.loginWithGoogle(googleToken);
-			return await handleLoginResponse(response);
-		} catch (error) {
-			console.error("Error during Google login:", error);
-		}
-	};
-
 	// Nuevo login con email y contraseña
-	const loginWithEmail = async (email, password) => {
+	const loginWithEmail = async (payload) => {
 		try {
-			const response = await authAPI.loginWithEmail(email, password);
+			const response = await authAPI.loginWithEmail(payload);
 			return await handleLoginResponse(response);
 		} catch (error) {
 			console.error("Error during email login:", error);
@@ -150,22 +132,15 @@ export const AuthProvider = ({ children }) => {
 		}
 	};
 
-	// Mantener función login para compatibilidad (delegará a loginWithGoogle)
-	const login = async (googleToken) => {
-		return await loginWithGoogle(googleToken);
-	};
-
 	const logout = async () => {
 		try {
 			await authAPI.logout();
-			cookieService.clearTokens();
 			sessionStorageService.clearAll();
 			setUser(null);
 			setIsAuthenticated(false);
 			setNeedsPasswordSetup(false);
 		} catch (_error) {
 			// Limpiar datos locales incluso si falla la llamada al backend
-			cookieService.clearTokens();
 			sessionStorageService.clearAll();
 			setUser(null);
 			setIsAuthenticated(false);
@@ -189,8 +164,6 @@ export const AuthProvider = ({ children }) => {
 		loading,
 		isAuthenticated,
 		needsPasswordSetup,
-		login, // Mantener para compatibilidad
-		loginWithGoogle,
 		loginWithEmail, // Nueva función
 		logout,
 		checkAuthStatus,
