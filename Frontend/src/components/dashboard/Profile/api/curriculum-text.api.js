@@ -15,6 +15,18 @@ class CurriculumTextAPI {
 		const response = await apiClient.delete("/cv");
 		return response.data;
 	}
+
+	async updateEstado(estado) {
+		const response = await apiClient.patch("/cv/estado", { estado });
+		return response.data;
+	}
+
+	async updateVisibilidad(visibleEmpresas) {
+		const response = await apiClient.patch("/cv/visibilidad", {
+			visibleEmpresas,
+		});
+		return response.data;
+	}
 }
 
 export const curriculumTextAPI = new CurriculumTextAPI();
