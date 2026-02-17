@@ -7,6 +7,8 @@ export const buildRoutes = (cvService, sessionRepository) => {
 
 	router.get("/cv/me", controller.getMyCv);
 	router.put("/cv", controller.createOrUpdate);
+	router.patch("/cv/estado", controller.updateEstado);
+	router.patch("/cv/visibilidad", controller.updateVisibilidad);
 	router.delete("/cv", controller.deleteMyCv);
 
 	return router;
