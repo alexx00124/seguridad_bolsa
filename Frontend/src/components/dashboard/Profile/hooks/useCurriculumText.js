@@ -139,6 +139,7 @@ export const useCurriculumText = () => {
 		} catch (err) {
 			console.error("Error deleting curriculum:", err);
 			const errorMessage =
+				err.response?.data?.error?.message ||
 				err.response?.data?.message ||
 				err.message ||
 				"Error al eliminar el curriculum";
