@@ -21,11 +21,11 @@ export const validateRegisterPayload = (payload) => {
 	if (!payload?.numeroDocumento) {
 		details.numeroDocumento = "Numero de documento es requerido.";
 	}
-	if (!payload?.nombres) {
-		details.nombres = "Nombres son requeridos.";
+	if (!payload?.primerNombre || !payload.primerNombre.trim()) {
+		details.primerNombre = "Primer nombre es requerido.";
 	}
-	if (!payload?.apellidos) {
-		details.apellidos = "Apellidos son requeridos.";
+	if (!payload?.primerApellido || !payload.primerApellido.trim()) {
+		details.primerApellido = "Primer apellido es requerido.";
 	}
 
 	if (payload?.rol === "ESTUDIANTE") {
