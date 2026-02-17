@@ -1,7 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const rootDir = path.resolve(new URL("..", import.meta.url).pathname);
+let rootDir = new URL("..", import.meta.url).pathname;
+if (process.platform === "win32") {
+  rootDir = rootDir.replace(/^\/([A-Z]:)/, "$1");
+}
+rootDir = path.resolve(rootDir);
 const rootClientDir = path.join(rootDir, "node_modules", "@prisma");
 const rootEngineDir = path.join(rootDir, "node_modules", ".prisma");
 
