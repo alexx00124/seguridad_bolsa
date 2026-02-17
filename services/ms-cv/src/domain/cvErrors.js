@@ -14,10 +14,25 @@ export const cvErrors = {
 		message: "El payload es invalido.",
 		httpStatus: 400,
 	},
+	INVALID_STATE: {
+		code: "INVALID_STATE",
+		message: "El estado es invalido.",
+		httpStatus: 400,
+	},
+	INVALID_VISIBILITY: {
+		code: "INVALID_VISIBILITY",
+		message: "La visibilidad es invalida.",
+		httpStatus: 400,
+	},
 	CV_NOT_FOUND: {
 		code: "CV_NOT_FOUND",
 		message: "Hoja de vida no encontrada.",
 		httpStatus: 404,
+	},
+	CV_NOT_READY: {
+		code: "CV_NOT_READY",
+		message: "La hoja de vida no cumple los requisitos para LISTA.",
+		httpStatus: 422,
 	},
 };
 
