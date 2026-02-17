@@ -11,16 +11,13 @@ export class AuthService {
 	}
 
 	async register(payload) {
+	try {
 		const existing = await this.authRepository.findByEmail(payload.email);
 		if (existing) {
 			return { error: "EMAIL_ALREADY_EXISTS" };
 		}
 
 		const passwordHash = await bcrypt.hash(payload.password, BCRYPT_ROUNDS);
-		const primerNombre = payload.primerNombre?.trim();
-		const segundoNombre = payload.segundoNombre?.trim() || null;
-		const primerApellido = payload.primerApellido?.trim();
-		const segundoApellido = payload.segundoApellido?.trim() || null;
 
 		const user = await this.authRepository.create({
 			email: payload.email,
@@ -28,17 +25,26 @@ export class AuthService {
 			rol: payload.rol,
 			tipoDocumento: payload.tipoDocumento,
 			numeroDocumento: payload.numeroDocumento,
-			primerNombre,
-			segundoNombre,
-			primerApellido,
-			segundoApellido,
+			primerNombre: payload.primerNombre?.trim(),
+			segundoNombre: payload.segundoNombre?.trim() || null,
+			primerApellido: payload.primerApellido?.trim(),
+			segundoApellido: payload.segundoApellido?.trim() || null,
 			subtipoEstudiante: payload.subtipoEstudiante ?? null,
 		});
 
 		const session = await this.createSession(user.id);
 		return { user, sessionId: session.sessionId };
-	}
 
+	} catch (error) {
+		console.error("REGISTER ERROR:", error);
+
+		if (error.code === "P2002") {
+			return { error: "DOCUMENT_ALREADY_EXISTS" };
+		}
+
+		return { error: "INTERNAL_ERROR" };
+	}
+}
 	async login({ email, password }) {
 		const user = await this.authRepository.findByEmail(email);
 		if (!user) {
