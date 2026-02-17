@@ -36,3 +36,6 @@ Frontend/.env
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# OpenCode
+opencode.json
