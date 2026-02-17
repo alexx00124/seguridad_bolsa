@@ -3,6 +3,10 @@ export class CvRepository {
 		throw new Error("Not implemented");
 	}
 
+	async findByUserIdIncludingDeleted(_userId) {
+		throw new Error("Not implemented");
+	}
+
 	async create(_data) {
 		throw new Error("Not implemented");
 	}
@@ -11,7 +15,19 @@ export class CvRepository {
 		throw new Error("Not implemented");
 	}
 
-	async deleteByUserId(_userId) {
+	async updateEstadoByUserId(_userId, _estado) {
+		throw new Error("Not implemented");
+	}
+
+	async updateVisibilidadByUserId(_userId, _visibleEmpresas) {
+		throw new Error("Not implemented");
+	}
+
+	async softDeleteByUserId(_userId) {
+		throw new Error("Not implemented");
+	}
+
+	async restoreByUserId(_userId, _data) {
 		throw new Error("Not implemented");
 	}
 }
