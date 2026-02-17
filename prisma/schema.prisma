@@ -30,6 +30,11 @@ enum ModalidadTrabajo {
 	HIBRIDO
 }
 
+enum EstadoHojaDeVida {
+	BORRADOR
+	LISTA
+}
+
 model Autenticacion {
 	id                 String             @id @default(uuid()) @db.Uuid
 	email              String             @unique
@@ -67,7 +72,20 @@ model Sesion {
 
 model HojaDeVida {
 	id                  String        @id @default(uuid()) @db.Uuid
-	usuarioId           String        @db.Uuid @map("usuario_id")
+	usuarioId           String        @db.Uuid @map("usuario_id") @unique
+
+	primerNombre        String?       @map("primer_nombre")
+	segundoNombre       String?       @map("segundo_nombre")
+	primerApellido      String?       @map("primer_apellido")
+	segundoApellido     String?       @map("segundo_apellido")
+
+	estado              EstadoHojaDeVida @default(BORRADOR)
+	visibleEmpresas     Boolean       @default(false) @map("visible_empresas")
+	activa              Boolean       @default(true)
+	datosSensibles      Json?         @map("datos_sensibles")
+	creadoEn            DateTime      @default(now()) @map("created_at")
+	actualizadoEn       DateTime      @updatedAt @map("updated_at")
+	eliminadoEn         DateTime?     @map("deleted_at")
 
 	tituloProfesional   String?       @map("titulo_profesional")
 	resumenProfesional  String?       @map("resumen_profesional") @db.Text
@@ -82,6 +100,7 @@ model HojaDeVida {
 	nivelEducativo      String?       @map("nivel_educativo")
 
 	habilidades         String?
+	habilidadesBlandas  String?       @map("habilidades_blandas")
 	experiencia         String?
 	educacion           String?
 	certificaciones     String?
@@ -91,6 +110,9 @@ model HojaDeVida {
 	analisis            AnalisisCoincidencia[]
 
 	@@index([usuarioId])
+	@@index([estado])
+	@@index([visibleEmpresas])
+	@@index([eliminadoEn])
 	@@map("hoja_de_vida")
 }
 
