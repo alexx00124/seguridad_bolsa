@@ -4,17 +4,13 @@ class ProfileAPI {
 	async getProfile() {
 		const response = await apiClient.get("/auth/me");
 		const user = response.data.user || response.data;
-		const nombres = user.nombres || "";
-		const apellidos = user.apellidos || "";
-		const [primerNombre, ...restNombre] = nombres.split(" ");
-		const [primerApellido, ...restApellido] = apellidos.split(" ");
 
 		return {
 			perfil: {
-				primerNombre: primerNombre || "",
-				segundoNombre: restNombre.join(" ") || "",
-				primerApellido: primerApellido || "",
-				segundoApellido: restApellido.join(" ") || "",
+				primerNombre: user.primerNombre || "",
+				segundoNombre: user.segundoNombre || "",
+				primerApellido: user.primerApellido || "",
+				segundoApellido: user.segundoApellido || "",
 				tipoDocumento: user.tipoDocumento || "CC",
 				numeroDocumento: user.numeroDocumento || "",
 			},
