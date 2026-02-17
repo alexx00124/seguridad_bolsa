@@ -18,6 +18,17 @@ Response 200
   cv: {
     id: uuid,
     usuarioId: uuid,
+    primerNombre: "",
+    segundoNombre: "",
+    primerApellido: "",
+    segundoApellido: "",
+    estado: "BORRADOR",
+    visibleEmpresas: false,
+    activa: true,
+    datosSensibles: {
+      tipoDocumento: "CC",
+      numeroDocumento: ""
+    },
     tituloProfesional: "",
     resumenProfesional: "",
     telefono: "",
@@ -28,6 +39,7 @@ Response 200
     aniosExperiencia: 0,
     nivelEducativo: "",
     habilidades: "",
+    habilidadesBlandas: "",
     experiencia: "",
     educacion: "",
     certificaciones: "",
@@ -45,12 +57,19 @@ Body
   resumenProfesional: "",
   telefono: "",
   emailContacto: "",
+  primerNombre: "",
+  segundoNombre: "",
+  primerApellido: "",
+  segundoApellido: "",
+  tipoDocumento: "CC",
+  numeroDocumento: "",
   pais: "",
   ciudad: "",
   portafolio: "",
   aniosExperiencia: 0,
   nivelEducativo: "",
   habilidades: "",
+  habilidadesBlandas: "",
   experiencia: "",
   educacion: "",
   certificaciones: "",
@@ -61,6 +80,17 @@ Response 200
   cv: {
     id: uuid,
     usuarioId: uuid,
+    primerNombre: "",
+    segundoNombre: "",
+    primerApellido: "",
+    segundoApellido: "",
+    estado: "BORRADOR",
+    visibleEmpresas: false,
+    activa: true,
+    datosSensibles: {
+      tipoDocumento: "CC",
+      numeroDocumento: ""
+    },
     tituloProfesional: "",
     resumenProfesional: "",
     telefono: "",
@@ -71,6 +101,7 @@ Response 200
     aniosExperiencia: 0,
     nivelEducativo: "",
     habilidades: "",
+    habilidadesBlandas: "",
     experiencia: "",
     educacion: "",
     certificaciones: "",
@@ -85,6 +116,32 @@ Authorization: Session <session_id>
 Response 200
 {
   ok: true
+}
+---
+4) Cambiar estado de mi hoja de vida
+PATCH /cv/estado
+Header
+Authorization: Session <session_id>
+Body
+{
+  estado: "BORRADOR" | "LISTA"
+}
+Response 200
+{
+  cv: { ... }
+}
+---
+5) Cambiar visibilidad para empresas
+PATCH /cv/visibilidad
+Header
+Authorization: Session <session_id>
+Body
+{
+  visibleEmpresas: true | false
+}
+Response 200
+{
+  cv: { ... }
 }
 ---
 Catálogo de errores (ms-cv)
@@ -108,10 +165,18 @@ Errores y cuándo se disparan
 - Payload inválido o formatos incorrectos (ej. emailContacto).
 4) CV_NOT_FOUND (404)
 - No existe hoja de vida para el usuario.
+5) CV_NOT_READY (422)
+- La hoja de vida no cumple los requisitos para LISTA.
 ---
 Validaciones por campo
 - emailContacto: si viene, debe ser formato válido
 - aniosExperiencia: si viene, debe ser numérico
+---
+Validaciones al marcar LISTA
+- Debe incluir emailContacto o telefono
+- pais y ciudad
+- resumenProfesional
+- experiencia o educacion
 ---
 Validaciones pendientes (por definir)
 - longitud mínima y máxima de telefono
