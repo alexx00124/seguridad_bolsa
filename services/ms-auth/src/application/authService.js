@@ -17,14 +17,21 @@ export class AuthService {
 		}
 
 		const passwordHash = await bcrypt.hash(payload.password, BCRYPT_ROUNDS);
+		const primerNombre = payload.primerNombre?.trim();
+		const segundoNombre = payload.segundoNombre?.trim() || null;
+		const primerApellido = payload.primerApellido?.trim();
+		const segundoApellido = payload.segundoApellido?.trim() || null;
+
 		const user = await this.authRepository.create({
 			email: payload.email,
 			contraseniaIncritada: passwordHash,
 			rol: payload.rol,
 			tipoDocumento: payload.tipoDocumento,
 			numeroDocumento: payload.numeroDocumento,
-			nombres: payload.nombres,
-			apellidos: payload.apellidos,
+			primerNombre,
+			segundoNombre,
+			primerApellido,
+			segundoApellido,
 			subtipoEstudiante: payload.subtipoEstudiante ?? null,
 		});
 
