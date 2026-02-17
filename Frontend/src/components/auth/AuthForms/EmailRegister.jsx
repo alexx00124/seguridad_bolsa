@@ -24,8 +24,10 @@ export const EmailRegister = () => {
 		email: "",
 		password: "",
 		confirmPassword: "",
-		nombres: "",
-		apellidos: "",
+		primerNombre: "",
+		segundoNombre: "",
+		primerApellido: "",
+		segundoApellido: "",
 		tipoDocumento: "",
 		numeroDocumento: "",
 		rol: "",
@@ -48,8 +50,8 @@ export const EmailRegister = () => {
 		formData.password &&
 		formData.confirmPassword &&
 		!isPasswordMismatch &&
-		formData.nombres.trim() &&
-		formData.apellidos.trim() &&
+		formData.primerNombre.trim() &&
+		formData.primerApellido.trim() &&
 		formData.tipoDocumento &&
 		formData.numeroDocumento.trim() &&
 		formData.rol &&
@@ -75,8 +77,10 @@ export const EmailRegister = () => {
 			const payload = {
 				email: formData.email.trim(),
 				password: formData.password,
-				nombres: formData.nombres.trim(),
-				apellidos: formData.apellidos.trim(),
+				primerNombre: formData.primerNombre.trim(),
+				segundoNombre: formData.segundoNombre.trim() || null,
+				primerApellido: formData.primerApellido.trim(),
+				segundoApellido: formData.segundoApellido.trim() || null,
 				tipoDocumento: formData.tipoDocumento,
 				numeroDocumento: formData.numeroDocumento.trim(),
 				rol: formData.rol,
@@ -116,38 +120,74 @@ export const EmailRegister = () => {
 				<div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
 					<div>
 						<label
-							htmlFor="nombres"
+							htmlFor="primerNombre"
 							className="block text-sm font-medium text-gray-700 mb-1"
 						>
-							Nombres <span className="text-red-600 font-bold">*</span>
+							Primer nombre <span className="text-red-600 font-bold">*</span>
 						</label>
 						<input
 							type="text"
-							id="nombres"
-							name="nombres"
-							value={formData.nombres}
+							id="primerNombre"
+							name="primerNombre"
+							value={formData.primerNombre}
 							onChange={handleChange}
 							required
 							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-							placeholder="Nombre completo"
+							placeholder="Primer nombre"
 						/>
 					</div>
 					<div>
 						<label
-							htmlFor="apellidos"
+							htmlFor="segundoNombre"
 							className="block text-sm font-medium text-gray-700 mb-1"
 						>
-							Apellidos <span className="text-red-600 font-bold">*</span>
+							Segundo nombre
 						</label>
 						<input
 							type="text"
-							id="apellidos"
-							name="apellidos"
-							value={formData.apellidos}
+							id="segundoNombre"
+							name="segundoNombre"
+							value={formData.segundoNombre}
+							onChange={handleChange}
+							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+							placeholder="Segundo nombre (opcional)"
+						/>
+					</div>
+				</div>
+				<div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
+					<div>
+						<label
+							htmlFor="primerApellido"
+							className="block text-sm font-medium text-gray-700 mb-1"
+						>
+							Primer apellido <span className="text-red-600 font-bold">*</span>
+						</label>
+						<input
+							type="text"
+							id="primerApellido"
+							name="primerApellido"
+							value={formData.primerApellido}
 							onChange={handleChange}
 							required
 							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-							placeholder="Apellidos"
+							placeholder="Primer apellido"
+						/>
+					</div>
+					<div>
+						<label
+							htmlFor="segundoApellido"
+							className="block text-sm font-medium text-gray-700 mb-1"
+						>
+							Segundo apellido
+						</label>
+						<input
+							type="text"
+							id="segundoApellido"
+							name="segundoApellido"
+							value={formData.segundoApellido}
+							onChange={handleChange}
+							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+							placeholder="Segundo apellido (opcional)"
 						/>
 					</div>
 				</div>
