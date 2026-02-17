@@ -149,6 +149,67 @@ export const useCurriculumText = () => {
 		}
 	}, [cacheKey]);
 
+	const updateEstado = useCallback(
+		async (estado) => {
+			try {
+				setSaving(true);
+				setError(null);
+				const response = await curriculumTextAPI.updateEstado(estado);
+				const updatedCurriculum =
+					response.cv || response.curriculum || response;
+				setCurriculum(updatedCurriculum);
+				if (cacheKey) {
+					setSessionCache(cacheKey, { data: updatedCurriculum });
+				}
+				return { success: true, data: updatedCurriculum };
+			} catch (err) {
+				console.error("Error updating estado:", err);
+				const errorMessage =
+					err.response?.data?.error?.message ||
+					err.message ||
+					"Error al actualizar el estado";
+				setError(errorMessage);
+				return {
+					success: false,
+					error: errorMessage,
+					details: err.response?.data?.error?.details,
+				};
+			} finally {
+				setSaving(false);
+			}
+		},
+		[cacheKey],
+	);
+
+	const updateVisibilidad = useCallback(
+		async (visibleEmpresas) => {
+			try {
+				setSaving(true);
+				setError(null);
+				const response =
+					await curriculumTextAPI.updateVisibilidad(visibleEmpresas);
+				const updatedCurriculum =
+					response.cv || response.curriculum || response;
+				setCurriculum(updatedCurriculum);
+				if (cacheKey) {
+					setSessionCache(cacheKey, { data: updatedCurriculum });
+				}
+				return { success: true, data: updatedCurriculum };
+			} catch (err) {
+				console.error("Error updating visibilidad:", err);
+				const errorMessage =
+					err.response?.data?.error?.message ||
+					err.message ||
+					"Error al actualizar la visibilidad";
+				setError(errorMessage);
+				return { success: false, error: errorMessage };
+			} finally {
+				setSaving(false);
+			}
+		},
+		[cacheKey],
+	);
+
 	const refreshCurriculum = useCallback(async () => {
 		// Limpiar caché antes de hacer fetch para forzar actualización desde servidor
 		if (cacheKey) {
@@ -184,6 +245,8 @@ export const useCurriculumText = () => {
 		saving,
 		saveOrUpdateCurriculum,
 		deleteCurriculum,
+		updateEstado,
+		updateVisibilidad,
 		refreshCurriculum,
 		hasCurriculum: !!curriculum,
 	};
