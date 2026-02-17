@@ -37,8 +37,10 @@ model Autenticacion {
 	rol                Rol
 	tipoDocumento      TipoDocumento      @map("tipo_documento")
 	numeroDocumento    String             @unique @map("numero_documento")
-	nombres            String
-	apellidos          String
+	primerNombre       String             @map("primer_nombre")
+	segundoNombre      String?            @map("segundo_nombre")
+	primerApellido     String             @map("primer_apellido")
+	segundoApellido    String?            @map("segundo_apellido")
 	subtipoEstudiante  SubtipoEstudiante? @map("subtipo_estudiante")
 
 	hojaDeVida         HojaDeVida[]
