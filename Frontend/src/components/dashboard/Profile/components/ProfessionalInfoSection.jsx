@@ -1,4 +1,3 @@
-import React from "react";
 import { useTheme } from "../../../../hooks/useTheme.jsx";
 
 export const ProfessionalInfoSection = ({
@@ -10,17 +9,25 @@ export const ProfessionalInfoSection = ({
 }) => {
 	const { getThemeClasses, isDark } = useTheme();
 	const theme = getThemeClasses();
+	const FieldLabel = ({ text, htmlFor, required = false }) => (
+		<label
+			htmlFor={htmlFor}
+			className={`relative block text-sm font-medium ${theme.text} mb-2`}
+		>
+			{text}
+			{required && <span className="text-red-600 ml-1">*</span>}
+		</label>
+	);
 
 	return (
 		<div className="space-y-6">
 			{/* Información de Contacto Profesional */}
 			<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 				<div>
-					<label className={`block text-sm font-medium ${theme.text} mb-2`}>
-						Nombre Completo
-					</label>
+					<FieldLabel text="Nombre Completo" htmlFor="fullName" />
 					<input
 						type="text"
+						id="fullName"
 						name="fullName"
 						value={formData.fullName}
 						onChange={handleChange}
@@ -35,11 +42,10 @@ export const ProfessionalInfoSection = ({
 				</div>
 
 				<div>
-					<label className={`block text-sm font-medium ${theme.text} mb-2`}>
-						Teléfono Móvil
-					</label>
+					<FieldLabel text="Teléfono Móvil" htmlFor="phone" required />
 					<input
 						type="tel"
+						id="phone"
 						name="phone"
 						value={formData.phone}
 						onChange={handleChange}
@@ -55,11 +61,10 @@ export const ProfessionalInfoSection = ({
 				</div>
 
 				<div className="md:col-span-2">
-					<label className={`block text-sm font-medium ${theme.text} mb-2`}>
-						Portafolio Web
-					</label>
+					<FieldLabel text="Portafolio Web" htmlFor="portfolio" />
 					<input
 						type="url"
+						id="portfolio"
 						name="portfolio"
 						value={formData.portfolio}
 						onChange={handleChange}
@@ -68,24 +73,80 @@ export const ProfessionalInfoSection = ({
 						disabled={!isEditing}
 						maxLength="200"
 						className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
-						placeholder="https://miportafolio.com"
+						placeholder="https://linkedin.com/in/tuusuario"
 					/>
+					<p className={`mt-1 text-xs ${theme.textSecondary}`}>
+						Si no tienes portafolio, deja este campo vacío o usa tu perfil de
+						LinkedIn.
+					</p>
 				</div>
 			</div>
 
 			{/* Información Profesional */}
 			<div className="space-y-6">
+				<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+					<div>
+						<FieldLabel text="Título Profesional" htmlFor="tituloProfesional" />
+						<input
+							type="text"
+							id="tituloProfesional"
+							name="tituloProfesional"
+							value={formData.tituloProfesional}
+							onChange={handleChange}
+							onInvalid={handleInvalid("tituloProfesional")}
+							onInput={clearCustomValidity}
+							disabled={!isEditing}
+							required
+							minLength={2}
+							maxLength={100}
+							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+							placeholder="Si no tienes título profesional, puedes poner tu área de interés"
+						/>
+					</div>
+					<div>
+						<FieldLabel text="Años de Experiencia" htmlFor="aniosExperiencia" />
+						<input
+							type="text"
+							id="aniosExperiencia"
+							name="aniosExperiencia"
+							value={formData.aniosExperiencia}
+							onChange={handleChange}
+							onInvalid={handleInvalid("aniosExperiencia")}
+							onInput={clearCustomValidity}
+							disabled={!isEditing}
+							maxLength={2}
+							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+							placeholder="0"
+						/>
+					</div>
+					<div className="md:col-span-2">
+						<FieldLabel text="Nivel Educativo" htmlFor="nivelEducativo" />
+						<input
+							type="text"
+							id="nivelEducativo"
+							name="nivelEducativo"
+							value={formData.nivelEducativo}
+							onChange={handleChange}
+							onInvalid={handleInvalid("nivelEducativo")}
+							onInput={clearCustomValidity}
+							disabled={!isEditing}
+							maxLength={100}
+							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+							placeholder="Ej: Profesional, Técnico, Tecnólogo"
+						/>
+					</div>
+				</div>
 				<div>
-					<label className={`block text-sm font-medium ${theme.text} mb-2`}>
-						Perfil Profesional
-					</label>
+					<FieldLabel text="Perfil Profesional" htmlFor="professionalProfile" />
 					<textarea
+						id="professionalProfile"
 						name="professionalProfile"
 						value={formData.professionalProfile}
 						onChange={handleChange}
 						onInvalid={handleInvalid("professionalProfile")}
 						onInput={clearCustomValidity}
 						disabled={!isEditing}
+						required
 						minLength={50}
 						maxLength={1000}
 						rows={4}
@@ -95,16 +156,20 @@ export const ProfessionalInfoSection = ({
 				</div>
 
 				<div>
-					<label className={`block text-sm font-medium ${theme.text} mb-2`}>
-						Habilidades Técnicas
-					</label>
+					<FieldLabel
+						text="Habilidades Técnicas"
+						htmlFor="technicalSkills"
+						required
+					/>
 					<textarea
+						id="technicalSkills"
 						name="technicalSkills"
 						value={formData.technicalSkills}
 						onChange={handleChange}
 						onInvalid={handleInvalid("technicalSkills")}
 						onInput={clearCustomValidity}
 						disabled={!isEditing}
+						required
 						minLength={10}
 						maxLength={500}
 						rows={3}
@@ -114,10 +179,9 @@ export const ProfessionalInfoSection = ({
 				</div>
 
 				<div>
-					<label className={`block text-sm font-medium ${theme.text} mb-2`}>
-						Habilidades Blandas
-					</label>
+					<FieldLabel text="Habilidades Blandas" htmlFor="softSkills" />
 					<textarea
+						id="softSkills"
 						name="softSkills"
 						value={formData.softSkills}
 						onChange={handleChange}
@@ -133,10 +197,9 @@ export const ProfessionalInfoSection = ({
 				</div>
 
 				<div>
-					<label className={`block text-sm font-medium ${theme.text} mb-2`}>
-						Experiencia Laboral
-					</label>
+					<FieldLabel text="Experiencia Laboral" htmlFor="experiences" />
 					<textarea
+						id="experiences"
 						name="experiences"
 						value={formData.experiences}
 						onChange={handleChange}
@@ -152,10 +215,9 @@ export const ProfessionalInfoSection = ({
 				</div>
 
 				<div>
-					<label className={`block text-sm font-medium ${theme.text} mb-2`}>
-						Educación y Formación
-					</label>
+					<FieldLabel text="Educación y Formación" htmlFor="educations" />
 					<textarea
+						id="educations"
 						name="educations"
 						value={formData.educations}
 						onChange={handleChange}
@@ -168,13 +230,37 @@ export const ProfessionalInfoSection = ({
 						className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 resize-vertical ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
 						placeholder="Estudios, certificaciones, cursos..."
 					/>
+					<p className={`mt-1 text-xs ${theme.textSecondary}`}>
+						Completa al menos experiencia o educación para guardar.
+					</p>
 				</div>
 
 				<div>
-					<label className={`block text-sm font-medium ${theme.text} mb-2`}>
-						Proyectos Destacados
-					</label>
+					<FieldLabel text="Certificaciones" htmlFor="certificaciones" />
 					<textarea
+						id="certificaciones"
+						name="certificaciones"
+						value={formData.certificaciones}
+						onChange={handleChange}
+						onInvalid={handleInvalid("certificaciones")}
+						onInput={clearCustomValidity}
+						disabled={!isEditing}
+						maxLength={1000}
+						rows={3}
+						className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 resize-vertical ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+						placeholder="Ej: Scrum Master, AWS, cursos adicionales..."
+					/>
+					<p
+						className={`mt-1 text-xs ${theme.textSecondary} border-0 no-underline`}
+					>
+						Si no tienes certificaciones, puedes dejar este campo en blanco.
+					</p>
+				</div>
+
+				<div>
+					<FieldLabel text="Proyectos Destacados" htmlFor="projects" />
+					<textarea
+						id="projects"
 						name="projects"
 						value={formData.projects}
 						onChange={handleChange}
@@ -187,6 +273,12 @@ export const ProfessionalInfoSection = ({
 						className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 resize-vertical ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
 						placeholder="Describe tus proyectos más importantes..."
 					/>
+					<p
+						className={`mt-1 text-xs ${theme.textSecondary} border-0 no-underline`}
+					>
+						Si no tienes proyectos destacados, puedes dejar este campo en
+						blanco.
+					</p>
 				</div>
 			</div>
 		</div>
