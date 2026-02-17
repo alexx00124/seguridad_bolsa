@@ -1,5 +1,11 @@
 import { buildError } from "../../domain/cvErrors.js";
-import { validateCvPayload } from "../../domain/cvValidation.js";
+import {
+	validateCvEstadoPayload,
+	validateCvPayload,
+	validateCvRequired,
+	validateCvReady,
+	validateCvVisibilidadPayload,
+} from "../../domain/cvValidation.js";
 
 const SESSION_PREFIX = "Session ";
 
@@ -34,7 +40,7 @@ export const buildCvController = (cvService, sessionRepository) => {
 			const error = buildError("CV_NOT_FOUND");
 			return res.status(error.httpStatus).json({ error });
 		}
-		return res.status(200).json({ cv });
+		return res.status(200).json({ cv: serializeCv(cv) });
 	};
 
 	const createOrUpdate = async (req, res) => {
@@ -49,8 +55,64 @@ export const buildCvController = (cvService, sessionRepository) => {
 		}
 
 		const payload = mapPayload(req.body);
+		const existing = await cvService.getByUserId(auth.userId);
+		if (!existing) {
+			const requiredValidation = validateCvRequired(payload);
+			if (requiredValidation) {
+				const error = buildError("INVALID_PAYLOAD", requiredValidation);
+				return res.status(error.httpStatus).json({ error });
+			}
+		}
 		const cv = await cvService.createOrUpdate(auth.userId, payload);
-		return res.status(200).json({ cv });
+		return res.status(200).json({ cv: serializeCv(cv) });
+	};
+
+	const updateEstado = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const validation = validateCvEstadoPayload(req.body);
+		if (validation) {
+			const error = buildError("INVALID_STATE", validation);
+			return res.status(error.httpStatus).json({ error });
+		}
+		const cv = await cvService.getByUserId(auth.userId);
+		if (!cv) {
+			const error = buildError("CV_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		if (req.body.estado === "LISTA") {
+			const readyValidation = validateCvReady(cv);
+			if (readyValidation) {
+				const error = buildError("CV_NOT_READY", readyValidation);
+				return res.status(error.httpStatus).json({ error });
+			}
+		}
+		const updated = await cvService.updateEstado(auth.userId, req.body.estado);
+		return res.status(200).json({ cv: serializeCv(updated) });
+	};
+
+	const updateVisibilidad = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const validation = validateCvVisibilidadPayload(req.body);
+		if (validation) {
+			const error = buildError("INVALID_VISIBILITY", validation);
+			return res.status(error.httpStatus).json({ error });
+		}
+		const cv = await cvService.getByUserId(auth.userId);
+		if (!cv) {
+			const error = buildError("CV_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		const updated = await cvService.updateVisibilidad(
+			auth.userId,
+			req.body.visibleEmpresas,
+		);
+		return res.status(200).json({ cv: serializeCv(updated) });
 	};
 
 	const deleteMyCv = async (req, res) => {
@@ -67,25 +129,164 @@ export const buildCvController = (cvService, sessionRepository) => {
 		return res.status(200).json({ ok: true });
 	};
 
-	return { getMyCv, createOrUpdate, deleteMyCv };
+	return { getMyCv, createOrUpdate, updateEstado, updateVisibilidad, deleteMyCv };
 };
 
-const mapPayload = (payload) => ({
-	tituloProfesional: payload.tituloProfesional ?? null,
-	resumenProfesional: payload.resumenProfesional ?? null,
-	telefono: payload.telefono ?? null,
-	emailContacto: payload.emailContacto ?? null,
-	pais: payload.pais ?? null,
-	ciudad: payload.ciudad ?? null,
-	portafolio: payload.portafolio ?? null,
-	aniosExperiencia:
-		payload.aniosExperiencia !== undefined
-			? Number(payload.aniosExperiencia)
-			: null,
-	nivelEducativo: payload.nivelEducativo ?? null,
-	habilidades: payload.habilidades ?? null,
-	experiencia: payload.experiencia ?? null,
-	educacion: payload.educacion ?? null,
-	certificaciones: payload.certificaciones ?? null,
-	proyectos: payload.proyectos ?? null,
-});
+const mapPayload = (payload) => {
+	const data = {};
+
+	setIfDefined(data, "primerNombre", payload.primerNombre);
+	setIfDefined(data, "segundoNombre", payload.segundoNombre);
+	setIfDefined(data, "primerApellido", payload.primerApellido);
+	setIfDefined(data, "segundoApellido", payload.segundoApellido);
+
+	const nombresUsados =
+		payload.primerNombre || payload.segundoNombre || payload.primerApellido;
+	if (!nombresUsados && payload.fullName) {
+		const parsed = parseFullName(payload.fullName);
+		setIfDefined(data, "primerNombre", parsed.primerNombre);
+		setIfDefined(data, "segundoNombre", parsed.segundoNombre);
+		setIfDefined(data, "primerApellido", parsed.primerApellido);
+		setIfDefined(data, "segundoApellido", parsed.segundoApellido);
+	}
+
+	setIfDefined(data, "tituloProfesional", payload.tituloProfesional);
+	setIfDefined(
+		data,
+		"resumenProfesional",
+		payload.resumenProfesional ?? payload.professionalProfile,
+	);
+	setIfDefined(data, "telefono", payload.telefono ?? payload.phone);
+	setIfDefined(
+		data,
+		"emailContacto",
+		payload.emailContacto ?? payload.correoElectronico,
+	);
+	setIfDefined(data, "pais", payload.pais);
+	setIfDefined(data, "ciudad", payload.ciudad);
+	setIfDefined(data, "portafolio", payload.portafolio ?? payload.portfolio);
+	if (payload.aniosExperiencia !== undefined) {
+		data.aniosExperiencia = Number(payload.aniosExperiencia);
+	}
+	setIfDefined(data, "nivelEducativo", payload.nivelEducativo);
+	setIfDefined(
+		data,
+		"habilidades",
+		payload.habilidades ?? payload.technicalSkills,
+	);
+	setIfDefined(
+		data,
+		"habilidadesBlandas",
+		payload.habilidadesBlandas ?? payload.softSkills,
+	);
+	setIfDefined(
+		data,
+		"experiencia",
+		payload.experiencia ?? payload.experiences,
+	);
+	setIfDefined(
+		data,
+		"educacion",
+		payload.educacion ?? payload.educations,
+	);
+	setIfDefined(data, "certificaciones", payload.certificaciones);
+	setIfDefined(
+		data,
+		"proyectos",
+		payload.proyectos ?? payload.projects,
+	);
+
+	const datosSensibles = buildDatosSensibles(payload);
+	if (datosSensibles) {
+		data.datosSensibles = datosSensibles;
+	}
+
+	return data;
+};
+
+const setIfDefined = (data, key, value) => {
+	if (value !== undefined) {
+		data[key] = value ?? null;
+	}
+};
+
+const parseFullName = (fullName) => {
+	const clean = String(fullName || "").trim().replace(/\s+/g, " ");
+	if (!clean) {
+		return {
+			primerNombre: null,
+			segundoNombre: null,
+			primerApellido: null,
+			segundoApellido: null,
+		};
+	}
+	const parts = clean.split(" ");
+	if (parts.length === 1) {
+		return {
+			primerNombre: parts[0],
+			segundoNombre: null,
+			primerApellido: null,
+			segundoApellido: null,
+		};
+	}
+	if (parts.length === 2) {
+		return {
+			primerNombre: parts[0],
+			segundoNombre: null,
+			primerApellido: parts[1],
+			segundoApellido: null,
+		};
+	}
+	return {
+		primerNombre: parts[0],
+		segundoNombre: parts.slice(1, parts.length - 2).join(" ") || null,
+		primerApellido: parts[parts.length - 2],
+		segundoApellido: parts[parts.length - 1],
+	};
+};
+
+const buildDatosSensibles = (payload) => {
+	const base = payload?.datosSensibles && typeof payload.datosSensibles === "object"
+		? payload.datosSensibles
+		: {};
+	let hasValue = false;
+	const datos = { ...base };
+	if (payload?.tipoDocumento !== undefined) {
+		datos.tipoDocumento = payload.tipoDocumento ?? null;
+		hasValue = true;
+	}
+	if (payload?.numeroDocumento !== undefined) {
+		datos.numeroDocumento = payload.numeroDocumento ?? null;
+		hasValue = true;
+	}
+	return hasValue ? datos : null;
+};
+
+const buildFullName = (cv) =>
+	[cv?.primerNombre, cv?.segundoNombre, cv?.primerApellido, cv?.segundoApellido]
+		.filter((value) => value && String(value).trim())
+		.join(" ")
+		.trim();
+
+const serializeCv = (cv) => {
+	if (!cv) {
+		return cv;
+	}
+	const { datosSensibles, ...rest } = cv;
+	return {
+		...rest,
+		fullName: buildFullName(cv),
+		phone: cv.telefono ?? null,
+		correoElectronico: cv.emailContacto ?? null,
+		portfolio: cv.portafolio ?? null,
+		professionalProfile: cv.resumenProfesional ?? null,
+		technicalSkills: cv.habilidades ?? null,
+		habilidadesBlandas: cv.habilidadesBlandas ?? null,
+		softSkills: cv.habilidadesBlandas ?? null,
+		experiences: cv.experiencia ?? null,
+		educations: cv.educacion ?? null,
+		projects: cv.proyectos ?? null,
+		tipoDocumento: datosSensibles?.tipoDocumento ?? null,
+		numeroDocumento: datosSensibles?.numeroDocumento ?? null,
+	};
+};
