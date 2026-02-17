@@ -125,6 +125,10 @@ export const buildCvController = (cvService, sessionRepository) => {
 			const error = buildError("CV_NOT_FOUND");
 			return res.status(error.httpStatus).json({ error });
 		}
+		if (existing.activa) {
+			const error = buildError("CV_DELETE_FORBIDDEN");
+			return res.status(error.httpStatus).json({ error });
+		}
 		await cvService.deleteByUserId(auth.userId);
 		return res.status(200).json({ ok: true });
 	};

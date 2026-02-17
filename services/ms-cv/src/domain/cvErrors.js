@@ -34,6 +34,12 @@ export const cvErrors = {
 		message: "La hoja de vida no cumple los requisitos para LISTA.",
 		httpStatus: 422,
 	},
+	CV_DELETE_FORBIDDEN: {
+		code: "CV_DELETE_FORBIDDEN",
+		message:
+			"No puedes eliminar tu unica hoja de vida. Primero crea otra.",
+		httpStatus: 409,
+	},
 };
 
 export const buildError = (errorKey, details = null) => {
