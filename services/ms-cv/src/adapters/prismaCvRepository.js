@@ -5,6 +5,12 @@ export class PrismaCvRepository {
 
 	async findByUserId(userId) {
 		return this.prisma.hojaDeVida.findFirst({
+			where: { usuarioId: userId, eliminadoEn: null },
+		});
+	}
+
+	async findByUserIdIncludingDeleted(userId) {
+		return this.prisma.hojaDeVida.findUnique({
 			where: { usuarioId: userId },
 		});
 	}
@@ -22,9 +28,39 @@ export class PrismaCvRepository {
 		});
 	}
 
-	async deleteByUserId(userId) {
-		return this.prisma.hojaDeVida.delete({
+	async updateEstadoByUserId(userId, estado) {
+		return this.prisma.hojaDeVida.update({
 			where: { usuarioId: userId },
+			data: { estado },
+		});
+	}
+
+	async updateVisibilidadByUserId(userId, visibleEmpresas) {
+		return this.prisma.hojaDeVida.update({
+			where: { usuarioId: userId },
+			data: { visibleEmpresas },
+		});
+	}
+
+	async softDeleteByUserId(userId) {
+		return this.prisma.hojaDeVida.update({
+			where: { usuarioId: userId },
+			data: {
+				eliminadoEn: new Date(),
+				activa: false,
+				visibleEmpresas: false,
+			},
+		});
+	}
+
+	async restoreByUserId(userId, data) {
+		return this.prisma.hojaDeVida.update({
+			where: { usuarioId: userId },
+			data: {
+				...data,
+				eliminadoEn: null,
+				activa: true,
+			},
 		});
 	}
 }
