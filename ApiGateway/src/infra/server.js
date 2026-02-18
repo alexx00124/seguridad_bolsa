@@ -1,6 +1,6 @@
 import cors from "cors";
 import express from "express";
-import { buildRoutes } from "../adapters/http/routes.js";
+import { createProxyMiddleware } from "http-proxy-middleware";
 import { buildError } from "../domain/gatewayErrors.js";
 
 const PORT = process.env.PORT || 5000;
@@ -33,14 +33,47 @@ app.use(
 		credentials: false,
 	})
 );
-app.use(express.json());
 
 app.get("/health", (_req, res) => {
 	res.json({ ok: true, service: "api-gateway" });
 });
 
-app.use(buildRoutes(services));
+// Crear proxy para cada servicio
+const createServiceProxy = (target) =>
+	createProxyMiddleware({
+		target,
+		changeOrigin: true,
+		timeout: 30000,
+		proxyTimeout: 30000,
+		pathRewrite: (_path, req) => req.originalUrl,
+		onError: (err, req, res) => {
+			console.error(`Proxy error for ${req.originalUrl}:`, err.message);
+			const error = buildError("UPSTREAM_UNAVAILABLE", { service: target });
+			res.status(502).json({ error });
+		},
+	});
 
+// Rutas de proxy para cada microservicio
+if (services.auth) {
+	app.use("/auth", createServiceProxy(services.auth));
+}
+if (services.cv) {
+	app.use("/cv", createServiceProxy(services.cv));
+}
+if (services.jobs) {
+	app.use("/jobs", createServiceProxy(services.jobs));
+}
+if (services.matching) {
+	app.use("/matching", createServiceProxy(services.matching));
+}
+if (services.recommendation) {
+	app.use("/recommendations", createServiceProxy(services.recommendation));
+}
+if (services.scraping) {
+	app.use("/scraping", createServiceProxy(services.scraping));
+}
+
+// 404 para rutas no encontradas
 app.use((req, res) => {
 	const error = buildError("ROUTE_NOT_FOUND", { path: req.originalUrl });
 	res.status(error.httpStatus).json({ error });
@@ -49,3 +82,4 @@ app.use((req, res) => {
 app.listen(PORT, () => {
 	console.log(`api-gateway escuchando en puerto ${PORT}`);
 });
+
