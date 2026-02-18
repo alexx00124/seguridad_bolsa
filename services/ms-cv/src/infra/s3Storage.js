@@ -36,24 +36,54 @@ export const buildCvPdfKey = (userId) => `cv/pdf/${userId}/cv.pdf`;
 export const buildProfileImageKey = (userId) =>
 	`cv/profile/${userId}/profile.png`;
 
-export const validatePdfUpload = ({ mimeType, size }) => {
-	if (mimeType && mimeType !== PDF_MIME) {
-		return "Solo se permite PDF (application/pdf).";
+const isPdfBuffer = (buffer) => {
+	if (!buffer || buffer.length < 4) {
+		return false;
 	}
+	return buffer.subarray(0, 4).toString("utf8") === "%PDF";
+};
+
+const isPngBuffer = (buffer) => {
+	if (!buffer || buffer.length < 8) {
+		return false;
+	}
+	const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+	return buffer.subarray(0, 8).equals(signature);
+};
+
+export const validatePdfUpload = ({ mimeType, size, originalName, buffer }) => {
 	if (size && size > MAX_PDF_SIZE_BYTES) {
 		return "El PDF supera el máximo permitido (10 MB).";
 	}
-	return null;
+	if (mimeType === PDF_MIME) {
+		return null;
+	}
+	const hasPdfExtension =
+		originalName && originalName.toLowerCase().endsWith(".pdf");
+	if (hasPdfExtension && isPdfBuffer(buffer)) {
+		return null;
+	}
+	return "Solo se permite PDF (application/pdf).";
 };
 
-export const validateProfileImageUpload = ({ mimeType, size }) => {
-	if (mimeType && mimeType !== PROFILE_IMAGE_MIME) {
-		return "Solo se permite imagen PNG (image/png).";
-	}
+export const validateProfileImageUpload = ({
+	mimeType,
+	size,
+	originalName,
+	buffer,
+}) => {
 	if (size && size > MAX_PROFILE_IMAGE_SIZE_BYTES) {
 		return "La imagen supera el máximo permitido (2 MB).";
 	}
-	return null;
+	if (mimeType === PROFILE_IMAGE_MIME) {
+		return null;
+	}
+	const hasPngExtension =
+		originalName && originalName.toLowerCase().endsWith(".png");
+	if (hasPngExtension && isPngBuffer(buffer)) {
+		return null;
+	}
+	return "Solo se permite imagen PNG (image/png).";
 };
 
 export const s3Limits = {
