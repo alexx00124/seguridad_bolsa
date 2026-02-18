@@ -1,7 +1,8 @@
 export class CvService {
-	constructor(cvRepository, fileStorage) {
+	constructor(cvRepository, fileStorage, cvExtractor) {
 		this.cvRepository = cvRepository;
 		this.fileStorage = fileStorage;
+		this.cvExtractor = cvExtractor;
 	}
 
 	async getByUserId(userId) {
@@ -42,12 +43,23 @@ export class CvService {
 	}
 
 	async uploadCvPdf(userId, file) {
-		const cv = await this.cvRepository.findByUserId(userId);
-		if (!cv) {
-			return null;
+		const existing = await this.cvRepository.findByUserId(userId);
+		if (!existing) {
+			await this.cvRepository.create({
+				usuarioId: userId,
+				estado: "BORRADOR",
+				visibleEmpresas: false,
+				activa: true,
+			});
 		}
 		const result = await this.fileStorage.uploadCvPdf(userId, file);
+		const extracted = await this.cvExtractor.extractFromPdf(file?.buffer);
+		const merged = mergeExtracted(
+			existing || (await this.cvRepository.findByUserId(userId)),
+			extracted,
+		);
 		return this.cvRepository.updateByUserId(userId, {
+			...merged,
 			cvPdfKey: result.key,
 			cvPdfMime: result.mime,
 			cvPdfSize: result.size,
@@ -77,9 +89,14 @@ export class CvService {
 	}
 
 	async uploadProfileImage(userId, file) {
-		const cv = await this.cvRepository.findByUserId(userId);
-		if (!cv) {
-			return null;
+		const existing = await this.cvRepository.findByUserId(userId);
+		if (!existing) {
+			await this.cvRepository.create({
+				usuarioId: userId,
+				estado: "BORRADOR",
+				visibleEmpresas: false,
+				activa: true,
+			});
 		}
 		const result = await this.fileStorage.uploadProfileImage(userId, file);
 		return this.cvRepository.updateByUserId(userId, {
@@ -111,6 +128,26 @@ export class CvService {
 		});
 	}
 }
+
+const mergeExtracted = (existing, extracted) => {
+	if (!extracted) {
+		return {};
+	}
+	const base = existing || {};
+	const data = {};
+	const assignIfEmpty = (key) => {
+		if (extracted[key] && !base[key]) {
+			data[key] = extracted[key];
+		}
+	};
+	assignIfEmpty("primerNombre");
+	assignIfEmpty("segundoNombre");
+	assignIfEmpty("primerApellido");
+	assignIfEmpty("segundoApellido");
+	assignIfEmpty("emailContacto");
+	assignIfEmpty("telefono");
+	return data;
+};
 
 const mergeDatosSensibles = (existing, payload) => {
 	if (!Object.prototype.hasOwnProperty.call(payload, "datosSensibles")) {
