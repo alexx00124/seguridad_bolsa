@@ -26,6 +26,8 @@ export class S3FileStorage {
 		const error = validatePdfUpload({
 			mimeType: file?.mimetype,
 			size: file?.size,
+			originalName: file?.originalname,
+			buffer: file?.buffer,
 		});
 		if (error) {
 			const err = new Error(error);
@@ -67,6 +69,8 @@ export class S3FileStorage {
 		const error = validateProfileImageUpload({
 			mimeType: file?.mimetype,
 			size: file?.size,
+			originalName: file?.originalname,
+			buffer: file?.buffer,
 		});
 		if (error) {
 			const err = new Error(error);
