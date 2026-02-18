@@ -133,7 +133,143 @@ export const buildCvController = (cvService, sessionRepository) => {
 		return res.status(200).json({ ok: true });
 	};
 
-	return { getMyCv, createOrUpdate, updateEstado, updateVisibilidad, deleteMyCv };
+	const uploadCvPdf = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		if (!req.file) {
+			const error = buildError("FILE_REQUIRED");
+			return res.status(error.httpStatus).json({ error });
+		}
+		try {
+			const updated = await cvService.uploadCvPdf(auth.userId, req.file);
+			if (!updated) {
+				const error = buildError("CV_NOT_FOUND");
+				return res.status(error.httpStatus).json({ error });
+			}
+			return res.status(200).json({ cv: serializeCv(updated) });
+		} catch (err) {
+			if (err?.code === "INVALID_FILE") {
+				const error = buildError("INVALID_FILE", { message: err.message });
+				return res.status(error.httpStatus).json({ error });
+			}
+			const error = buildError("INVALID_FILE");
+			return res.status(error.httpStatus).json({ error });
+		}
+	};
+
+	const getCvPdf = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const existing = await cvService.getByUserId(auth.userId);
+		if (!existing) {
+			const error = buildError("CV_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		const result = await cvService.getCvPdfUrl(auth.userId);
+		if (!result) {
+			const error = buildError("FILE_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(200).json({ url: result.url });
+	};
+
+	const deleteCvPdf = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const existing = await cvService.getByUserId(auth.userId);
+		if (!existing) {
+			const error = buildError("CV_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		const updated = await cvService.deleteCvPdf(auth.userId);
+		if (!updated) {
+			const error = buildError("FILE_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(200).json({ cv: serializeCv(updated) });
+	};
+
+	const uploadProfileImage = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		if (!req.file) {
+			const error = buildError("FILE_REQUIRED");
+			return res.status(error.httpStatus).json({ error });
+		}
+		try {
+			const updated = await cvService.uploadProfileImage(auth.userId, req.file);
+			if (!updated) {
+				const error = buildError("CV_NOT_FOUND");
+				return res.status(error.httpStatus).json({ error });
+			}
+			return res.status(200).json({ cv: serializeCv(updated) });
+		} catch (err) {
+			if (err?.code === "INVALID_FILE") {
+				const error = buildError("INVALID_FILE", { message: err.message });
+				return res.status(error.httpStatus).json({ error });
+			}
+			const error = buildError("INVALID_FILE");
+			return res.status(error.httpStatus).json({ error });
+		}
+	};
+
+	const getProfileImage = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const existing = await cvService.getByUserId(auth.userId);
+		if (!existing) {
+			const error = buildError("CV_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		const result = await cvService.getProfileImageUrl(auth.userId);
+		if (!result) {
+			const error = buildError("FILE_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(200).json({ url: result.url });
+	};
+
+	const deleteProfileImage = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const existing = await cvService.getByUserId(auth.userId);
+		if (!existing) {
+			const error = buildError("CV_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		const updated = await cvService.deleteProfileImage(auth.userId);
+		if (!updated) {
+			const error = buildError("FILE_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(200).json({ cv: serializeCv(updated) });
+	};
+
+	return {
+		getMyCv,
+		createOrUpdate,
+		updateEstado,
+		updateVisibilidad,
+		deleteMyCv,
+		uploadCvPdf,
+		getCvPdf,
+		deleteCvPdf,
+		uploadProfileImage,
+		getProfileImage,
+		deleteProfileImage,
+	};
 };
 
 const mapPayload = (payload) => {
@@ -276,9 +412,24 @@ const serializeCv = (cv) => {
 	if (!cv) {
 		return cv;
 	}
-	const { datosSensibles, ...rest } = cv;
+	const {
+		datosSensibles,
+		cvPdfKey,
+		cvPdfMime,
+		cvPdfSize,
+		profileImageKey,
+		profileImageMime,
+		profileImageSize,
+		...rest
+	} = cv;
 	return {
 		...rest,
+		hasCvPdf: Boolean(cvPdfKey),
+		cvPdfMime: cvPdfMime ?? null,
+		cvPdfSize: cvPdfSize ?? null,
+		hasProfileImage: Boolean(profileImageKey),
+		profileImageMime: profileImageMime ?? null,
+		profileImageSize: profileImageSize ?? null,
 		fullName: buildFullName(cv),
 		phone: cv.telefono ?? null,
 		correoElectronico: cv.emailContacto ?? null,
