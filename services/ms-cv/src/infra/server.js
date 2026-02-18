@@ -1,7 +1,9 @@
+import "dotenv/config";
 import express from "express";
 import { prisma } from "../adapters/prismaClient.js";
 import { PrismaCvRepository } from "../adapters/prismaCvRepository.js";
 import { PrismaSessionRepository } from "../adapters/prismaSessionRepository.js";
+import { S3FileStorage } from "../adapters/s3FileStorage.js";
 import { CvService } from "../application/cvService.js";
 import { buildRoutes } from "../adapters/http/routes.js";
 
@@ -12,7 +14,8 @@ app.use(express.json());
 
 const cvRepository = new PrismaCvRepository(prisma);
 const sessionRepository = new PrismaSessionRepository(prisma);
-const cvService = new CvService(cvRepository);
+const fileStorage = new S3FileStorage();
+const cvService = new CvService(cvRepository, fileStorage);
 
 app.use(buildRoutes(cvService, sessionRepository));
 
