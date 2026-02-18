@@ -4,9 +4,6 @@ import { sessionStorageService } from "./sessionStorageService";
 
 const apiClient = axios.create({
 	baseURL: BASE_URL,
-	headers: {
-		"Content-Type": "application/json",
-	},
 });
 
 // Interceptor para agregar token automáticamente
