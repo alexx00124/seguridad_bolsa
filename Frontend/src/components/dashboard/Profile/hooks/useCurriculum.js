@@ -47,169 +47,50 @@ export const useCurriculum = () => {
 					}
 				}
 
-				const response = await uploadsAPI.getCurriculumPDF();
+				// Usar endpoint de proxy para evitar problemas de CORS con S3
+				const blob = await uploadsAPI.getCurriculumPDFContent();
 
 				// Verificar si la respuesta es válida
-				if (response) {
-					// Si es un objeto con URL
-					if (
-						typeof response === "object" &&
-						(response.curriculumUrl || response.url)
-					) {
-						const url = response.curriculumUrl || response.url;
-						// Validar que la URL sea válida antes de usarla
-						try {
-							new URL(url);
-							setCurriculumUrl(url);
-							// Intento heurístico de tipo por extensión
-							try {
-								const ext = new URL(url).pathname
-									.split(".")
-									.pop()
-									?.toLowerCase();
-								let computedMime = null;
-								if (ext === "pdf") computedMime = "application/pdf";
-								else if (ext === "doc") computedMime = "application/msword";
-								else if (ext === "docx")
-									computedMime =
-										"application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-								setCurriculumMimeType(computedMime);
-								// Guardar en caché de sesión
-								if (cacheKey) {
-									setSessionCache(cacheKey, {
-										url,
-										dataUrl: null,
-										mimeType: computedMime,
-										type: "redirect",
-									});
-								}
-							} catch {}
-						} catch (_urlError) {
-							setCurriculumUrl(null);
-							setCurriculumMimeType(null);
-						}
-					}
-					// Si es un ArrayBuffer (PDF binario)
-					else if (response instanceof ArrayBuffer) {
-						try {
-							const pdfBlob = new Blob([response], { type: "application/pdf" });
-							const blobUrl = URL.createObjectURL(pdfBlob);
-							setCurriculumUrl(blobUrl);
-							setCurriculumMimeType("application/pdf");
+				if (blob && blob.size > 0) {
+					try {
+						// Si el tipo no es PDF, forzamos application/pdf
+						const blobToUse =
+							blob.type === "application/pdf"
+								? blob
+								: new Blob([blob], { type: "application/pdf" });
 
-							// Construir data URL en base64 para mayor compatibilidad
-							try {
-								const bytes = new Uint8Array(response);
-								let binary = "";
-								const chunkSize = 0x8000;
-								for (let i = 0; i < bytes.length; i += chunkSize) {
-									binary += String.fromCharCode.apply(
-										null,
-										bytes.subarray(i, i + chunkSize),
-									);
-								}
-								const base64 = btoa(binary);
-								setCurriculumDataUrl(`data:application/pdf;base64,${base64}`);
-								// Guardar en caché de sesión
-								if (cacheKey) {
-									setSessionCache(cacheKey, {
-										url: blobUrl,
-										dataUrl: `data:application/pdf;base64,${base64}`,
-										mimeType: "application/pdf",
-										type: "blob",
-									});
-								}
-							} catch {}
-						} catch (_arrayBufferError) {
-							setCurriculumUrl(null);
-							setCurriculumDataUrl(null);
-							setCurriculumMimeType(null);
-						}
-					}
-					// Si es un blob
-					else if (response instanceof Blob && response.size > 0) {
-						try {
-							// Si el tipo no es PDF, forzamos application/pdf
-							const blobToUse =
-								response.type === "application/pdf"
-									? response
-									: new Blob([response], { type: "application/pdf" });
+						const blobUrl = URL.createObjectURL(blobToUse);
+						setCurriculumUrl(blobUrl);
+						setCurriculumMimeType("application/pdf");
 
-							const blobUrl = URL.createObjectURL(blobToUse);
-							setCurriculumUrl(blobUrl);
-							setCurriculumMimeType("application/pdf");
-
-							// Intentar construir data URL también
-							try {
-								const ab = await blobToUse.arrayBuffer();
-								const bytes = new Uint8Array(ab);
-								let binary = "";
-								const chunkSize = 0x8000;
-								for (let i = 0; i < bytes.length; i += chunkSize) {
-									binary += String.fromCharCode.apply(
-										null,
-										bytes.subarray(i, i + chunkSize),
-									);
-								}
-								const base64 = btoa(binary);
-								setCurriculumDataUrl(`data:application/pdf;base64,${base64}`);
-								// Guardar en caché de sesión
-								if (cacheKey) {
-									setSessionCache(cacheKey, {
-										url: blobUrl,
-										dataUrl: `data:application/pdf;base64,${base64}`,
-										mimeType: "application/pdf",
-										type: "blob",
-									});
-								}
-							} catch {}
-						} catch (_blobError) {
-							setCurriculumUrl(null);
-							setCurriculumDataUrl(null);
-							setCurriculumMimeType(null);
-						}
-					}
-					// Si es una URL directa como string
-					else if (typeof response === "string") {
+						// Construir data URL en base64 para mayor compatibilidad
 						try {
-							// Verificar si es una URL válida
-							new URL(response);
-							setCurriculumUrl(response);
-							setCurriculumDataUrl(null);
-							// Heurística por extensión
-							try {
-								const ext = new URL(response).pathname
-									.split(".")
-									.pop()
-									?.toLowerCase();
-								let computedMime = null;
-								if (ext === "pdf") computedMime = "application/pdf";
-								else if (ext === "doc") computedMime = "application/msword";
-								else if (ext === "docx")
-									computedMime =
-										"application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-								setCurriculumMimeType(computedMime);
-								// Guardar en caché de sesión
-								if (cacheKey) {
-									setSessionCache(cacheKey, {
-										url: response,
-										dataUrl: null,
-										mimeType: computedMime,
-										type: "redirect",
-									});
-								}
-							} catch {}
-						} catch (_urlError) {
-							setCurriculumUrl(null);
-							setCurriculumDataUrl(null);
-							setCurriculumMimeType(null);
-						}
-					} else {
+							const ab = await blobToUse.arrayBuffer();
+							const bytes = new Uint8Array(ab);
+							let binary = "";
+							const chunkSize = 0x8000;
+							for (let i = 0; i < bytes.length; i += chunkSize) {
+								binary += String.fromCharCode.apply(
+									null,
+									bytes.subarray(i, i + chunkSize),
+								);
+							}
+							const base64 = btoa(binary);
+							setCurriculumDataUrl(`data:application/pdf;base64,${base64}`);
+							// Guardar en caché de sesión
+							if (cacheKey) {
+								setSessionCache(cacheKey, {
+									url: blobUrl,
+									dataUrl: `data:application/pdf;base64,${base64}`,
+									mimeType: "application/pdf",
+									type: "blob",
+								});
+							}
+						} catch {}
+					} catch (_blobError) {
 						setCurriculumUrl(null);
 						setCurriculumDataUrl(null);
 						setCurriculumMimeType(null);
-						// Limpiar caché de sesión
-						if (cacheKey) removeSessionCache(cacheKey);
 					}
 				} else {
 					setCurriculumUrl(null);
@@ -265,7 +146,9 @@ export const useCurriculum = () => {
 			return { success: true, data: response };
 		} catch (err) {
 			const errorMsg =
-				err.response?.data?.message || "Error al subir el currículum";
+				err.response?.data?.error?.message ||
+				err.response?.data?.message ||
+				"Error al subir el currículum";
 			setError(errorMsg);
 			return { success: false, error: errorMsg };
 		} finally {
@@ -292,15 +175,25 @@ export const useCurriculum = () => {
 			return { success: true };
 		} catch (err) {
 			const errorMsg =
-				err.response?.data?.message || "Error al eliminar el currículum";
+				err.response?.data?.error?.message ||
+				err.response?.data?.message ||
+				"Error al eliminar el currículum";
 			setError(errorMsg);
 			return { success: false, error: errorMsg };
 		}
 	};
 
-	// Cargar currículum al montar el componente
+	// Cargar currículum cuando cambia el userId (limpiar estado anterior primero)
 	useEffect(() => {
-		fetchCurriculum();
+		// Limpiar estado anterior cuando cambia el cacheKey (userId)
+		setCurriculumUrl(null);
+		setCurriculumDataUrl(null);
+		setCurriculumMimeType(null);
+		setError(null);
+
+		if (cacheKey) {
+			fetchCurriculum();
+		}
 
 		// Cleanup: revocar URLs de blob al desmontar
 		return () => {
@@ -313,7 +206,7 @@ export const useCurriculum = () => {
 				}
 			}
 		};
-	}, [cacheKey, curriculumUrl, fetchCurriculum]);
+	}, [cacheKey, fetchCurriculum, curriculumUrl]);
 
 	// Cleanup cuando cambia curriculumUrl
 	useEffect(() => {
