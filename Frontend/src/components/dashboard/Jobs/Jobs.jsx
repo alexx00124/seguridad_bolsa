@@ -8,7 +8,7 @@ import JobDetails from "./components/JobDetails.jsx";
 
 export const Jobs = () => {
 	const { isDark, getThemeClasses } = useTheme();
-	const themeClasses = getThemeClasses();
+	const _themeClasses = getThemeClasses();
 
 	const {
 		jobs,
@@ -127,7 +127,7 @@ export const Jobs = () => {
 					className="w-[35%] overflow-y-auto overflow-x-hidden bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-400"
 					style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
 				>
-					<style jsx>{`
+					<style>{`
                         div::-webkit-scrollbar {
                             display: none;
                         }
