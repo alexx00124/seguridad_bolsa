@@ -5,6 +5,7 @@ import {
 } from "@aws-sdk/client-s3";
 import {
 	buildCvPdfKey,
+	buildGeneratedPdfKey,
 	buildProfileImageKey,
 	getS3Client,
 	getS3Config,
@@ -56,7 +57,73 @@ export class S3FileStorage {
 		});
 	}
 
+	async getCvPdfContent(key) {
+		const command = new GetObjectCommand({
+			Bucket: this.bucket,
+			Key: key,
+		});
+		const response = await this.client.send(command);
+		const chunks = [];
+		for await (const chunk of response.Body) {
+			chunks.push(chunk);
+		}
+		return {
+			buffer: Buffer.concat(chunks),
+			contentType: response.ContentType,
+			contentLength: response.ContentLength,
+		};
+	}
+
 	async deleteCvPdf(key) {
+		await this.client.send(
+			new DeleteObjectCommand({
+				Bucket: this.bucket,
+				Key: key,
+			}),
+		);
+	}
+
+	async uploadGeneratedPdf(userId, hash, buffer) {
+		const key = buildGeneratedPdfKey(userId, hash);
+		await this.client.send(
+			new PutObjectCommand({
+				Bucket: this.bucket,
+				Key: key,
+				Body: buffer,
+				ContentType: "application/pdf",
+			}),
+		);
+		return { key, mime: "application/pdf", size: buffer.length };
+	}
+
+	async getGeneratedPdfUrl(key) {
+		const command = new GetObjectCommand({
+			Bucket: this.bucket,
+			Key: key,
+		});
+		return getSignedUrl(this.client, command, {
+			expiresIn: SIGNED_URL_TTL_SECONDS,
+		});
+	}
+
+	async getGeneratedPdfContent(key) {
+		const command = new GetObjectCommand({
+			Bucket: this.bucket,
+			Key: key,
+		});
+		const response = await this.client.send(command);
+		const chunks = [];
+		for await (const chunk of response.Body) {
+			chunks.push(chunk);
+		}
+		return {
+			buffer: Buffer.concat(chunks),
+			contentType: response.ContentType,
+			contentLength: response.ContentLength,
+		};
+	}
+
+	async deleteGeneratedPdf(key) {
 		await this.client.send(
 			new DeleteObjectCommand({
 				Bucket: this.bucket,
@@ -77,7 +144,14 @@ export class S3FileStorage {
 			err.code = "INVALID_FILE";
 			throw err;
 		}
-		const key = buildProfileImageKey(userId);
+
+		// Determinar extensión según el tipo MIME
+		let extension = "png";
+		if (file.mimetype === "image/jpeg" || file.mimetype === "image/jpg") {
+			extension = "jpg";
+		}
+
+		const key = buildProfileImageKey(userId, extension);
 		await this.client.send(
 			new PutObjectCommand({
 				Bucket: this.bucket,
@@ -97,6 +171,23 @@ export class S3FileStorage {
 		return getSignedUrl(this.client, command, {
 			expiresIn: SIGNED_URL_TTL_SECONDS,
 		});
+	}
+
+	async getProfileImageContent(key) {
+		const command = new GetObjectCommand({
+			Bucket: this.bucket,
+			Key: key,
+		});
+		const response = await this.client.send(command);
+		const chunks = [];
+		for await (const chunk of response.Body) {
+			chunks.push(chunk);
+		}
+		return {
+			buffer: Buffer.concat(chunks),
+			contentType: response.ContentType,
+			contentLength: response.ContentLength,
+		};
 	}
 
 	async deleteProfileImage(key) {
