@@ -152,7 +152,7 @@ Response 200
   cv: { ... }
 }
 ---
-6) Subir PDF del CV
+6) Subir PDF del CV (crea HV si no existe)
 POST /cv/pdf
 Header
 Authorization: Session <session_id>
@@ -162,6 +162,9 @@ Response 200
 {
   cv: { ... }
 }
+Notas
+- Si la hoja de vida no existe, se crea en BORRADOR.
+- Se intenta extraer nombre, email y telefono desde el PDF para prellenar.
 ---
 7) Obtener URL firmada del PDF
 GET /cv/pdf
