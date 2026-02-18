@@ -25,7 +25,12 @@ export const buildRoutes = (cvService, sessionRepository) => {
 
 	router.post("/cv/pdf", uploadPdf.single("file"), controller.uploadCvPdf);
 	router.get("/cv/pdf", controller.getCvPdf);
+	router.get("/cv/pdf/download", controller.getCvPdfContent);
 	router.delete("/cv/pdf", controller.deleteCvPdf);
+
+	router.post("/cv/pdf/generated", controller.generateGeneratedPdf);
+	router.get("/cv/pdf/generated", controller.getGeneratedPdf);
+	router.get("/cv/pdf/generated/download", controller.getGeneratedPdfContent);
 
 	router.post(
 		"/cv/profile-image",
@@ -33,6 +38,7 @@ export const buildRoutes = (cvService, sessionRepository) => {
 		controller.uploadProfileImage,
 	);
 	router.get("/cv/profile-image", controller.getProfileImage);
+	router.get("/cv/profile-image/download", controller.getProfileImageContent);
 	router.delete("/cv/profile-image", controller.deleteProfileImage);
 
 	router.use((err, _req, res, _next) => {
