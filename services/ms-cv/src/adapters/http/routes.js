@@ -1,15 +1,50 @@
 import express from "express";
+import multer from "multer";
+import { buildError } from "../../domain/cvErrors.js";
+import { s3Limits } from "../../infra/s3Storage.js";
 import { buildCvController } from "./cvController.js";
 
 export const buildRoutes = (cvService, sessionRepository) => {
 	const router = express.Router();
 	const controller = buildCvController(cvService, sessionRepository);
+	const storage = multer.memoryStorage();
+	const uploadPdf = multer({
+		storage,
+		limits: { fileSize: s3Limits.MAX_PDF_SIZE_BYTES },
+	});
+	const uploadProfileImage = multer({
+		storage,
+		limits: { fileSize: s3Limits.MAX_PROFILE_IMAGE_SIZE_BYTES },
+	});
 
 	router.get("/cv/me", controller.getMyCv);
 	router.put("/cv", controller.createOrUpdate);
 	router.patch("/cv/estado", controller.updateEstado);
 	router.patch("/cv/visibilidad", controller.updateVisibilidad);
 	router.delete("/cv", controller.deleteMyCv);
+
+	router.post("/cv/pdf", uploadPdf.single("file"), controller.uploadCvPdf);
+	router.get("/cv/pdf", controller.getCvPdf);
+	router.delete("/cv/pdf", controller.deleteCvPdf);
+
+	router.post(
+		"/cv/profile-image",
+		uploadProfileImage.single("file"),
+		controller.uploadProfileImage,
+	);
+	router.get("/cv/profile-image", controller.getProfileImage);
+	router.delete("/cv/profile-image", controller.deleteProfileImage);
+
+	router.use((err, _req, res, _next) => {
+		if (err?.code === "LIMIT_FILE_SIZE") {
+			const error = buildError("INVALID_FILE", {
+				message: "El archivo supera el tamaño permitido.",
+			});
+			return res.status(error.httpStatus).json({ error });
+		}
+		const error = buildError("INVALID_FILE");
+		return res.status(error.httpStatus).json({ error });
+	});
 
 	return router;
 };
