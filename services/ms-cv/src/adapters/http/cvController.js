@@ -177,6 +177,32 @@ export const buildCvController = (cvService, sessionRepository) => {
 		return res.status(200).json({ url: result.url });
 	};
 
+	const getCvPdfContent = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const existing = await cvService.getByUserId(auth.userId);
+		if (!existing) {
+			const error = buildError("CV_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		try {
+			const result = await cvService.getCvPdfContent(auth.userId);
+			if (!result) {
+				const error = buildError("FILE_NOT_FOUND");
+				return res.status(error.httpStatus).json({ error });
+			}
+			res.setHeader("Content-Type", result.contentType || "application/pdf");
+			res.setHeader("Content-Length", result.contentLength);
+			res.setHeader("Content-Disposition", "inline; filename=\"cv.pdf\"");
+			return res.send(result.buffer);
+		} catch (err) {
+			const error = buildError("FILE_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+	};
+
 	const deleteCvPdf = async (req, res) => {
 		const auth = await getUserIdFromSession(req);
 		if (auth.error) {
@@ -193,6 +219,76 @@ export const buildCvController = (cvService, sessionRepository) => {
 			return res.status(error.httpStatus).json({ error });
 		}
 		return res.status(200).json({ cv: serializeCv(updated) });
+	};
+
+	const generateGeneratedPdf = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		try {
+			const result = await cvService.generateCvPdf(auth.userId);
+			if (!result) {
+				const error = buildError("CV_NOT_FOUND");
+				return res.status(error.httpStatus).json({ error });
+			}
+			const urlResult = await cvService.getGeneratedPdfUrl(auth.userId);
+			return res.status(200).json({
+				url: urlResult?.url ?? null,
+				cv: serializeCv(result.cv || urlResult?.cv),
+			});
+		} catch (err) {
+			const error = buildError("PDF_GENERATION_FAILED");
+			return res.status(error.httpStatus).json({ error });
+		}
+	};
+
+	const getGeneratedPdf = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const existing = await cvService.getByUserId(auth.userId);
+		if (!existing) {
+			const error = buildError("CV_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		const result = await cvService.getGeneratedPdfUrl(auth.userId);
+		if (!result) {
+			const error = buildError("FILE_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(200).json({ url: result.url });
+	};
+
+	const getGeneratedPdfContent = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const existing = await cvService.getByUserId(auth.userId);
+		if (!existing) {
+			const error = buildError("CV_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		try {
+			const result = await cvService.getGeneratedPdfContent(auth.userId);
+			if (!result) {
+				const error = buildError("FILE_NOT_FOUND");
+				return res.status(error.httpStatus).json({ error });
+			}
+			res.setHeader("Content-Type", result.contentType || "application/pdf");
+			res.setHeader("Content-Length", result.contentLength);
+			res.setHeader("Cache-Control", "no-store");
+			res.setHeader(
+				"Content-Disposition",
+				"inline; filename=\"cv-generado.pdf\"",
+			);
+			return res.send(result.buffer);
+		} catch (_err) {
+			const error = buildError("FILE_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
 	};
 
 	const uploadProfileImage = async (req, res) => {
@@ -239,6 +335,32 @@ export const buildCvController = (cvService, sessionRepository) => {
 		return res.status(200).json({ url: result.url });
 	};
 
+	const getProfileImageContent = async (req, res) => {
+		const auth = await getUserIdFromSession(req);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const existing = await cvService.getByUserId(auth.userId);
+		if (!existing) {
+			const error = buildError("CV_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		try {
+			const result = await cvService.getProfileImageContent(auth.userId);
+			if (!result) {
+				const error = buildError("FILE_NOT_FOUND");
+				return res.status(error.httpStatus).json({ error });
+			}
+			res.setHeader("Content-Type", result.contentType || "image/png");
+			res.setHeader("Content-Length", result.contentLength);
+			res.setHeader("Cache-Control", "no-store");
+			return res.send(result.buffer);
+		} catch (err) {
+			const error = buildError("FILE_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+	};
+
 	const deleteProfileImage = async (req, res) => {
 		const auth = await getUserIdFromSession(req);
 		if (auth.error) {
@@ -265,9 +387,14 @@ export const buildCvController = (cvService, sessionRepository) => {
 		deleteMyCv,
 		uploadCvPdf,
 		getCvPdf,
+		getCvPdfContent,
 		deleteCvPdf,
+		generateGeneratedPdf,
+		getGeneratedPdf,
+		getGeneratedPdfContent,
 		uploadProfileImage,
 		getProfileImage,
+		getProfileImageContent,
 		deleteProfileImage,
 	};
 };
@@ -417,6 +544,10 @@ const serializeCv = (cv) => {
 		cvPdfKey,
 		cvPdfMime,
 		cvPdfSize,
+		generatedPdfKey,
+		generatedPdfMime,
+		generatedPdfSize,
+		generatedPdfUpdatedAt,
 		profileImageKey,
 		profileImageMime,
 		profileImageSize,
@@ -427,6 +558,10 @@ const serializeCv = (cv) => {
 		hasCvPdf: Boolean(cvPdfKey),
 		cvPdfMime: cvPdfMime ?? null,
 		cvPdfSize: cvPdfSize ?? null,
+		hasGeneratedPdf: Boolean(generatedPdfKey),
+		generatedPdfMime: generatedPdfMime ?? null,
+		generatedPdfSize: generatedPdfSize ?? null,
+		generatedPdfUpdatedAt: generatedPdfUpdatedAt ?? null,
 		hasProfileImage: Boolean(profileImageKey),
 		profileImageMime: profileImageMime ?? null,
 		profileImageSize: profileImageSize ?? null,
