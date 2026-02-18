@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { curriculumTextAPI } from "../api/curriculum-text.api";
+import { uploadsAPI } from "../api/uploads.api";
 import { useAuth } from "../../../../hooks/useAuth";
 
 // Utils de caché por sesión
@@ -105,6 +106,10 @@ export const useCurriculumText = () => {
 				if (cacheKey) {
 					setSessionCache(cacheKey, { data: updatedCurriculum });
 				}
+
+				try {
+					await uploadsAPI.generateCurriculumPdf();
+				} catch (_error) {}
 
 				return { success: true, data: updatedCurriculum };
 			} catch (err) {
