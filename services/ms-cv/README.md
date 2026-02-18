@@ -15,22 +15,26 @@ Header
 Authorization: Session <session_id>
 Response 200
 {
-  cv: {
-    id: uuid,
-    usuarioId: uuid,
-    primerNombre: "",
-    segundoNombre: "",
-    primerApellido: "",
-    segundoApellido: "",
-    estado: "BORRADOR",
-    visibleEmpresas: false,
-    activa: true,
-    datosSensibles: {
-      tipoDocumento: "CC",
-      numeroDocumento: ""
-    },
-    tituloProfesional: "",
-    resumenProfesional: "",
+	  cv: {
+	    id: uuid,
+	    usuarioId: uuid,
+	    primerNombre: "",
+	    segundoNombre: "",
+	    primerApellido: "",
+	    segundoApellido: "",
+	    estado: "BORRADOR",
+	    visibleEmpresas: false,
+	    activa: true,
+	    tipoDocumento: "CC",
+	    numeroDocumento: "",
+	    hasCvPdf: false,
+	    cvPdfMime: null,
+	    cvPdfSize: null,
+	    hasProfileImage: false,
+	    profileImageMime: null,
+	    profileImageSize: null,
+	    tituloProfesional: "",
+	    resumenProfesional: "",
     telefono: "",
     emailContacto: "",
     pais: "",
@@ -77,22 +81,26 @@ Body
 }
 Response 200
 {
-  cv: {
-    id: uuid,
-    usuarioId: uuid,
-    primerNombre: "",
-    segundoNombre: "",
-    primerApellido: "",
-    segundoApellido: "",
-    estado: "BORRADOR",
-    visibleEmpresas: false,
-    activa: true,
-    datosSensibles: {
-      tipoDocumento: "CC",
-      numeroDocumento: ""
-    },
-    tituloProfesional: "",
-    resumenProfesional: "",
+	  cv: {
+	    id: uuid,
+	    usuarioId: uuid,
+	    primerNombre: "",
+	    segundoNombre: "",
+	    primerApellido: "",
+	    segundoApellido: "",
+	    estado: "BORRADOR",
+	    visibleEmpresas: false,
+	    activa: true,
+	    tipoDocumento: "CC",
+	    numeroDocumento: "",
+	    hasCvPdf: false,
+	    cvPdfMime: null,
+	    cvPdfSize: null,
+	    hasProfileImage: false,
+	    profileImageMime: null,
+	    profileImageSize: null,
+	    tituloProfesional: "",
+	    resumenProfesional: "",
     telefono: "",
     emailContacto: "",
     pais: "",
@@ -144,6 +152,64 @@ Response 200
   cv: { ... }
 }
 ---
+6) Subir PDF del CV
+POST /cv/pdf
+Header
+Authorization: Session <session_id>
+Body (multipart/form-data)
+- file: PDF (max 10 MB)
+Response 200
+{
+  cv: { ... }
+}
+---
+7) Obtener URL firmada del PDF
+GET /cv/pdf
+Header
+Authorization: Session <session_id>
+Response 200
+{
+  url: "https://..."
+}
+---
+8) Eliminar PDF del CV
+DELETE /cv/pdf
+Header
+Authorization: Session <session_id>
+Response 200
+{
+  cv: { ... }
+}
+---
+9) Subir imagen de perfil (PNG)
+POST /cv/profile-image
+Header
+Authorization: Session <session_id>
+Body (multipart/form-data)
+- file: PNG (max 2 MB)
+Response 200
+{
+  cv: { ... }
+}
+---
+10) Obtener URL firmada de imagen
+GET /cv/profile-image
+Header
+Authorization: Session <session_id>
+Response 200
+{
+  url: "https://..."
+}
+---
+11) Eliminar imagen de perfil
+DELETE /cv/profile-image
+Header
+Authorization: Session <session_id>
+Response 200
+{
+  cv: { ... }
+}
+---
 Catálogo de errores (ms-cv)
 Formato estándar
 {
@@ -167,6 +233,14 @@ Errores y cuándo se disparan
 - No existe hoja de vida para el usuario.
 5) CV_NOT_READY (422)
 - La hoja de vida no cumple los requisitos para LISTA.
+6) CV_DELETE_FORBIDDEN (409)
+- No se puede eliminar la unica hoja de vida.
+7) FILE_REQUIRED (400)
+- No se envio archivo en la solicitud.
+8) INVALID_FILE (400)
+- Tipo o tamaño de archivo invalido.
+9) FILE_NOT_FOUND (404)
+- No existe el archivo solicitado.
 ---
 Validaciones por campo
 - emailContacto: si viene, debe ser formato válido
