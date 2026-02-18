@@ -14,9 +14,23 @@ export const useProfileImage = () => {
 			const response = await uploadsAPI.uploadProfileImage(imageFile);
 			return { success: true, data: response };
 		} catch (err) {
-			console.error("Error al subir imagen:", err);
-			const errorMsg =
-				err.response?.data?.message || "Error al subir la imagen";
+			// Extraer mensaje de error del backend
+			const backendError = err.response?.data?.error;
+			let errorMsg = "Error al subir la imagen";
+
+			if (backendError?.message) {
+				errorMsg = backendError.message;
+			} else if (backendError?.details?.message) {
+				errorMsg = backendError.details.message;
+			} else if (err.response?.data?.message) {
+				errorMsg = err.response.data.message;
+			}
+
+			// Log solo para debugging, no mostrar al usuario errores técnicos
+			if (err.response?.status !== 400) {
+				console.error("Error al subir imagen:", err);
+			}
+
 			setError(errorMsg);
 			return { success: false, error: errorMsg };
 		} finally {
@@ -31,7 +45,9 @@ export const useProfileImage = () => {
 			return { success: true };
 		} catch (err) {
 			const errorMsg =
-				err.response?.data?.message || "Error al eliminar la imagen";
+				err.response?.data?.error?.message ||
+				err.response?.data?.message ||
+				"Error al eliminar la imagen";
 			setError(errorMsg);
 			return { success: false, error: errorMsg };
 		}
