@@ -11,6 +11,22 @@ export class FileStorage {
 		throw new Error("Not implemented");
 	}
 
+	async uploadGeneratedPdf(_userId, _hash, _buffer) {
+		throw new Error("Not implemented");
+	}
+
+	async getGeneratedPdfUrl(_key) {
+		throw new Error("Not implemented");
+	}
+
+	async getGeneratedPdfContent(_key) {
+		throw new Error("Not implemented");
+	}
+
+	async deleteGeneratedPdf(_key) {
+		throw new Error("Not implemented");
+	}
+
 	async uploadProfileImage(_userId, _file) {
 		throw new Error("Not implemented");
 	}
