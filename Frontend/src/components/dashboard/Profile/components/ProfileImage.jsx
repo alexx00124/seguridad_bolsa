@@ -1,13 +1,7 @@
-import React, {
-	useState,
-	useRef,
-	useEffect,
-	useMemo,
-	useCallback,
-} from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "../../../../hooks/useAuth.js";
 import { useProfileImage } from "../hooks/useProfileImage.js";
-import { BASE_URL } from "../../../../../config/axiosSetup.js";
+import { uploadsAPI } from "../api/uploads.api.js";
 import { useTheme } from "../../../../hooks/useTheme.jsx";
 
 // Utilidades de caché por sesión
@@ -34,7 +28,6 @@ const ProfileImage = ({ size = 200 }) => {
 	const [imageUrl, setImageUrl] = useState(null);
 	const [imageLoading, setImageLoading] = useState(true);
 	const [imageError, setImageError] = useState(null);
-	const [imageKey, setImageKey] = useState(0); // Para forzar recarga de imagen
 	const fileInputRef = useRef(null);
 	const { user } = useAuth();
 	const { uploading, error, uploadImage, deleteImage, clearError } =
@@ -49,7 +42,7 @@ const ProfileImage = ({ size = 200 }) => {
 		return null;
 	}, [user?.data?.id, user?.id]);
 
-	// Cargar imagen de perfil siguiendo la guía del backend
+	// Cargar imagen de perfil usando URL firmada
 	const loadProfileImage = useCallback(async () => {
 		if (!userId) {
 			setImageError("ID de usuario requerido");
@@ -73,78 +66,71 @@ const ProfileImage = ({ size = 200 }) => {
 				return;
 			}
 
-			const response = await fetch(
-				`${BASE_URL}/uploads/profile-image/${userId}`,
-				{
-					method: "GET",
-					credentials: "include", // CRÍTICO: Incluir cookies de autenticación
-					headers: {
-						Accept: "image/*",
-					},
-				},
-			);
-
-			if (response.ok) {
-				// Verificar si es una redirección (Google Photos)
-				if (response.redirected) {
-					setImageUrl(response.url);
-					setSessionCache(cacheKey, {
-						url: response.url,
-						type: "redirect",
-						timestamp: Date.now(),
-					});
-				} else {
-					// Es un stream de Google Drive, convertir a dataURL para persistir en sesión incluso tras recarga
-					const blob = await response.blob();
-					const dataUrl = await new Promise((resolve, reject) => {
-						const reader = new FileReader();
-						reader.onloadend = () => resolve(reader.result);
-						reader.onerror = reject;
-						reader.readAsDataURL(blob);
-					});
-					setImageUrl(dataUrl);
-					setSessionCache(cacheKey, {
-						dataUrl,
-						type: "dataurl",
-						timestamp: Date.now(),
-					});
-				}
-			} else if (response.status === 404) {
-				setImageError("Imagen no encontrada");
+			// Usar endpoint de proxy para evitar problemas de CORS con S3
+			const blob = await uploadsAPI.getProfileImageContent();
+			if (!blob || blob.size === 0) {
+				// No hay imagen - esto es normal para usuarios nuevos
+				setImageError(null);
+				setImageUrl(null);
 				setSessionCache(cacheKey, {
 					url: null,
 					dataUrl: null,
 					type: "none",
 					timestamp: Date.now(),
 				});
-			} else if (response.status === 403) {
+				return;
+			}
+			const dataUrl = await new Promise((resolve, reject) => {
+				const reader = new FileReader();
+				reader.onloadend = () => resolve(reader.result);
+				reader.onerror = reject;
+				reader.readAsDataURL(blob);
+			});
+			setImageUrl(dataUrl);
+			setSessionCache(cacheKey, {
+				dataUrl,
+				type: "dataurl",
+				timestamp: Date.now(),
+			});
+		} catch (err) {
+			// Solo loguear errores que no sean 404 (no tener imagen es normal)
+			if (err?.response?.status !== 404) {
+				console.error("Error cargando imagen:", err);
+			}
+			if (err?.response?.status === 404) {
+				// No hay imagen - esto es normal, no es un error
+				setImageError(null);
+				setImageUrl(null);
+			} else if (err?.response?.status === 401) {
 				setImageError("No autorizado - Inicia sesión");
 			} else {
-				setImageError(`Error del servidor: ${response.status}`);
+				setImageError("Error de conexión");
 			}
-		} catch (err) {
-			console.error("Error cargando imagen:", err);
-			setImageError("Error de conexión");
 		} finally {
 			setImageLoading(false);
 		}
 	}, [userId]); // Memoizar con userId como dependencia
 
-	// Cargar imagen cuando cambie el userId o imageKey (solo cuando sea necesario)
+	// Cargar imagen cuando cambie el userId (limpiar estado anterior primero)
 	useEffect(() => {
+		// Limpiar estado anterior cuando cambia el userId
+		setImageUrl(null);
+		setImageError(null);
+		setImageLoading(true);
+
 		if (userId) {
 			loadProfileImage();
 		} else {
 			setImageError("ID de usuario requerido");
 			setImageLoading(false);
 		}
-	}, [userId, imageKey]); // Dependencias específicas y memoizadas
+	}, [userId, loadProfileImage]);
 
 	// Limpiar blob URL cuando el componente se desmonte
 	useEffect(() => {
 		return () => {
 			// Defensa: si por alguna razón se creó un blob URL, revocarlo (ya no usamos blob en caché)
-			if (imageUrl && imageUrl.startsWith("blob:")) {
+			if (imageUrl?.startsWith("blob:")) {
 				try {
 					URL.revokeObjectURL(imageUrl);
 				} catch {}
@@ -161,9 +147,9 @@ const ProfileImage = ({ size = 200 }) => {
 
 	const handleUpload = async (file) => {
 		// Validaciones básicas según especificaciones del backend
-		const allowedTypes = ["image/jpeg", "image/png"];
+		const allowedTypes = ["image/png", "image/jpeg", "image/jpg"];
 		if (!allowedTypes.includes(file.type)) {
-			alert("Tipo de archivo no permitido. Solo se permiten: JPEG, JPG, PNG");
+			alert("Tipo de archivo no permitido. Solo se permite PNG o JPG");
 			return;
 		}
 
@@ -177,11 +163,9 @@ const ProfileImage = ({ size = 200 }) => {
 		const result = await uploadImage(file);
 
 		if (result.success) {
-			// Forzar recarga de la imagen
-			setImageKey((prev) => prev + 1);
 			setImageError(null);
-			// Invalidar caché de sesión
 			removeSessionCache(`bolsa_empleo_profile_image_${userId}`);
+			loadProfileImage();
 		}
 	};
 
@@ -193,10 +177,9 @@ const ProfileImage = ({ size = 200 }) => {
 		) {
 			const result = await deleteImage();
 			if (result.success) {
-				setImageKey((prev) => prev + 1);
 				setImageError("Imagen no encontrada");
-				// Invalidar caché de sesión
 				removeSessionCache(`bolsa_empleo_profile_image_${userId}`);
+				loadProfileImage();
 			}
 		}
 	};
@@ -236,6 +219,8 @@ const ProfileImage = ({ size = 200 }) => {
 			>
 				<h2 className={`text-xl font-semibold ${theme.text} flex items-center`}>
 					<svg
+						aria-hidden="true"
+						focusable="false"
 						className="w-6 h-6 mr-2"
 						fill="none"
 						stroke="currentColor"
@@ -259,6 +244,8 @@ const ProfileImage = ({ size = 200 }) => {
 					>
 						<div className="flex items-center">
 							<svg
+								aria-hidden="true"
+								focusable="false"
 								className={`w-4 h-4 ${isDark ? "text-gray-300" : "text-gray-700"} mr-2`}
 								fill="none"
 								stroke="currentColor"
@@ -319,11 +306,15 @@ const ProfileImage = ({ size = 200 }) => {
 						)}
 
 						{/* Overlay para hover */}
-						<div
+						<button
+							type="button"
+							aria-label="Cambiar imagen"
 							className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-30 rounded-full transition-all duration-200 flex items-center justify-center opacity-0 hover:opacity-100 cursor-pointer"
 							onClick={triggerFileInput}
 						>
 							<svg
+								aria-hidden="true"
+								focusable="false"
 								className="w-8 h-8 text-white"
 								fill="none"
 								stroke="currentColor"
@@ -342,11 +333,12 @@ const ProfileImage = ({ size = 200 }) => {
 									d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
 								/>
 							</svg>
-						</div>
+						</button>
 					</div>
 
 					<div className="space-y-3">
 						<button
+							type="button"
 							onClick={triggerFileInput}
 							disabled={uploading}
 							className={`w-full px-4 py-2 ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-slate-700 text-white hover:bg-slate-800"} font-medium rounded-lg disabled:opacity-50 flex items-center justify-center transition-colors duration-200`}
@@ -359,6 +351,8 @@ const ProfileImage = ({ size = 200 }) => {
 							) : (
 								<>
 									<svg
+										aria-hidden="true"
+										focusable="false"
 										className="w-4 h-4 mr-2"
 										fill="none"
 										stroke="currentColor"
@@ -378,11 +372,14 @@ const ProfileImage = ({ size = 200 }) => {
 
 						{!imageError && imageUrl && (
 							<button
+								type="button"
 								onClick={handleDelete}
 								disabled={uploading}
 								className={`w-full px-4 py-2 ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-stone-600 text-white hover:bg-stone-700"} font-medium rounded-lg disabled:opacity-50 flex items-center justify-center transition-colors duration-200`}
 							>
 								<svg
+									aria-hidden="true"
+									focusable="false"
 									className="w-4 h-4 mr-2"
 									fill="none"
 									stroke="currentColor"
@@ -403,13 +400,13 @@ const ProfileImage = ({ size = 200 }) => {
 					<input
 						ref={fileInputRef}
 						type="file"
-						accept="image/jpeg,image/png"
+						accept="image/png,image/jpeg,image/jpg"
 						onChange={handleFileSelect}
 						className="hidden"
 					/>
 
 					<p className={`text-xs ${theme.textMuted} mt-4`}>
-						Formatos soportados: JPEG, PNG. Máximo 2MB.
+						Formatos soportados: PNG, JPG. Máximo 2MB.
 					</p>
 				</div>
 			</div>
