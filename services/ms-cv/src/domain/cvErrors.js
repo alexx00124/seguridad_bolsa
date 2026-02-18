@@ -40,6 +40,21 @@ export const cvErrors = {
 			"No puedes eliminar tu unica hoja de vida. Primero crea otra.",
 		httpStatus: 409,
 	},
+	FILE_REQUIRED: {
+		code: "FILE_REQUIRED",
+		message: "Debes adjuntar un archivo.",
+		httpStatus: 400,
+	},
+	INVALID_FILE: {
+		code: "INVALID_FILE",
+		message: "El archivo no cumple los requisitos.",
+		httpStatus: 400,
+	},
+	FILE_NOT_FOUND: {
+		code: "FILE_NOT_FOUND",
+		message: "Archivo no encontrado.",
+		httpStatus: 404,
+	},
 };
 
 export const buildError = (errorKey, details = null) => {
