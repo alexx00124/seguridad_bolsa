@@ -103,6 +103,8 @@ export const AuthProvider = ({ children }) => {
 			throw new Error("No se recibió sessionId del backend");
 		}
 
+		// Limpiar caché del usuario anterior antes de establecer el nuevo
+		sessionStorageService.clearProfileCache();
 		sessionStorageService.setSessionId(sessionId);
 
 		setUser(userData);
