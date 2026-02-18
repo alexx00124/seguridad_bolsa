@@ -33,8 +33,10 @@ export const getS3Client = () => {
 };
 
 export const buildCvPdfKey = (userId) => `cv/pdf/${userId}/cv.pdf`;
-export const buildProfileImageKey = (userId) =>
-	`cv/profile/${userId}/profile.png`;
+export const buildProfileImageKey = (userId, extension = "png") =>
+	`cv/profile/${userId}/profile.${extension}`;
+export const buildGeneratedPdfKey = (userId, hash) =>
+	`cv/generated/${userId}/${hash}.pdf`;
 
 const isPdfBuffer = (buffer) => {
 	if (!buffer || buffer.length < 4) {
@@ -51,19 +53,44 @@ const isPngBuffer = (buffer) => {
 	return buffer.subarray(0, 8).equals(signature);
 };
 
+const isJpegBuffer = (buffer) => {
+	if (!buffer || buffer.length < 3) {
+		return false;
+	}
+	// JPEG comienza con FF D8 FF
+	return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+};
+
 export const validatePdfUpload = ({ mimeType, size, originalName, buffer }) => {
 	if (size && size > MAX_PDF_SIZE_BYTES) {
 		return "El PDF supera el máximo permitido (10 MB).";
 	}
-	if (mimeType === PDF_MIME) {
+
+	// Aceptar PDF por MIME type (varios tipos comunes)
+	const pdfMimeTypes = [
+		"application/pdf",
+		"application/x-pdf",
+		"application/acrobat",
+		"text/pdf",
+		"text/x-pdf",
+	];
+	if (pdfMimeTypes.includes(mimeType)) {
 		return null;
 	}
+
+	// Verificar por extensión y firma del archivo
 	const hasPdfExtension =
 		originalName && originalName.toLowerCase().endsWith(".pdf");
 	if (hasPdfExtension && isPdfBuffer(buffer)) {
 		return null;
 	}
-	return "Solo se permite PDF (application/pdf).";
+
+	// Verificar firma sin importar extensión o MIME (fallback)
+	if (isPdfBuffer(buffer)) {
+		return null;
+	}
+
+	return "Solo se permite PDF (máximo 10 MB).";
 };
 
 export const validateProfileImageUpload = ({
@@ -75,15 +102,34 @@ export const validateProfileImageUpload = ({
 	if (size && size > MAX_PROFILE_IMAGE_SIZE_BYTES) {
 		return "La imagen supera el máximo permitido (2 MB).";
 	}
-	if (mimeType === PROFILE_IMAGE_MIME) {
+
+	// Aceptar PNG por MIME type
+	if (mimeType === "image/png") {
 		return null;
 	}
-	const hasPngExtension =
-		originalName && originalName.toLowerCase().endsWith(".png");
-	if (hasPngExtension && isPngBuffer(buffer)) {
+
+	// Aceptar JPEG/JPG por MIME type
+	if (mimeType === "image/jpeg" || mimeType === "image/jpg") {
 		return null;
 	}
-	return "Solo se permite imagen PNG (image/png).";
+
+	// Verificar por extensión y firma del archivo
+	const lowerName = originalName?.toLowerCase() || "";
+
+	if (lowerName.endsWith(".png") && isPngBuffer(buffer)) {
+		return null;
+	}
+
+	if ((lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")) && isJpegBuffer(buffer)) {
+		return null;
+	}
+
+	// Verificar firma sin importar extensión (fallback)
+	if (isPngBuffer(buffer) || isJpegBuffer(buffer)) {
+		return null;
+	}
+
+	return "Solo se permiten imágenes PNG o JPG (máximo 2 MB).";
 };
 
 export const s3Limits = {
