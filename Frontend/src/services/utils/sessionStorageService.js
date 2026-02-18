@@ -185,12 +185,36 @@ class SessionStorageService {
 		} catch (_error) {}
 	}
 
+	// Limpiar caché de perfil (imagen y curriculum)
+	clearProfileCache() {
+		if (!this.isAvailable()) return;
+
+		try {
+			// Limpiar todas las claves de caché de perfil
+			const keysToRemove = [];
+			for (let i = 0; i < sessionStorage.length; i++) {
+				const key = sessionStorage.key(i);
+				if (
+					key &&
+					(key.startsWith(`${this.prefix}profile_image_`) ||
+						key.startsWith(`${this.prefix}curriculum_`))
+				) {
+					keysToRemove.push(key);
+				}
+			}
+			for (const key of keysToRemove) {
+				sessionStorage.removeItem(key);
+			}
+		} catch (_error) {}
+	}
+
 	// Limpiar todos los datos
 	clearAll() {
 		this.clearUserData();
 		this.clearAuthStatus();
 		this.clearDeviceFingerprint();
 		this.clearSessionId();
+		this.clearProfileCache();
 	}
 
 	// Verificar si hay datos válidos en cache
