@@ -4,6 +4,7 @@ import { prisma } from "../adapters/prismaClient.js";
 import { PrismaCvRepository } from "../adapters/prismaCvRepository.js";
 import { PrismaSessionRepository } from "../adapters/prismaSessionRepository.js";
 import { PdfCvExtractor } from "../adapters/pdfCvExtractor.js";
+import { PdfKitRenderer } from "../adapters/pdfKitRenderer.js";
 import { S3FileStorage } from "../adapters/s3FileStorage.js";
 import { CvService } from "../application/cvService.js";
 import { buildRoutes } from "../adapters/http/routes.js";
@@ -17,7 +18,8 @@ const cvRepository = new PrismaCvRepository(prisma);
 const sessionRepository = new PrismaSessionRepository(prisma);
 const fileStorage = new S3FileStorage();
 const cvExtractor = new PdfCvExtractor();
-const cvService = new CvService(cvRepository, fileStorage, cvExtractor);
+const pdfRenderer = new PdfKitRenderer();
+const cvService = new CvService(cvRepository, fileStorage, cvExtractor, pdfRenderer);
 
 app.use(buildRoutes(cvService, sessionRepository));
 
