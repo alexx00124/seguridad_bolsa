@@ -55,6 +55,11 @@ export const cvErrors = {
 		message: "Archivo no encontrado.",
 		httpStatus: 404,
 	},
+	PDF_GENERATION_FAILED: {
+		code: "PDF_GENERATION_FAILED",
+		message: "No se pudo generar el PDF.",
+		httpStatus: 500,
+	},
 };
 
 export const buildError = (errorKey, details = null) => {
