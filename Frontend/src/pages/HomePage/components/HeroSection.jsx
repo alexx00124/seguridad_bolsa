@@ -138,9 +138,10 @@ export const HeroSection = () => {
 
 					{/* Indicadores de progreso */}
 					<div className="flex gap-3 pt-4">
-						{heroSlides.map((_, index) => (
+						{heroSlides.map((slide, index) => (
 							<button
-								key={index}
+								key={slide.id}
+								type="button"
 								onClick={() => goToSlide(index)}
 								className={`relative h-2 rounded-full transition-all duration-300 ${
 									current === index ? "w-12 bg-[#4F46E5]" : "w-8 bg-[#E2E8F0]"
@@ -177,11 +178,14 @@ export const HeroSection = () => {
 
 						{/* Controles de navegación simplificados */}
 						<button
+							type="button"
 							onClick={prevSlide}
 							className="absolute top-1/2 -left-6 -translate-y-1/2 bg-white hover:bg-gray-100 text-gray-800 rounded-full p-4 transition-all duration-300 transform hover:scale-110"
 							aria-label="Anterior slide"
 						>
 							<svg
+								aria-hidden="true"
+								focusable="false"
 								className="w-6 h-6"
 								fill="none"
 								stroke="currentColor"
@@ -197,11 +201,14 @@ export const HeroSection = () => {
 						</button>
 
 						<button
+							type="button"
 							onClick={nextSlide}
 							className="absolute top-1/2 -right-6 -translate-y-1/2 bg-white hover:bg-gray-100 text-gray-800 rounded-full p-4 transition-all duration-300 transform hover:scale-110"
 							aria-label="Siguiente slide"
 						>
 							<svg
+								aria-hidden="true"
+								focusable="false"
 								className="w-6 h-6"
 								fill="none"
 								stroke="currentColor"
@@ -224,7 +231,7 @@ export const HeroSection = () => {
 			</div>
 
 			{/* Estilos CSS personalizados */}
-			<style jsx>{`
+			<style>{`
                 @keyframes float {
                     0%, 100% { transform: translateY(0px) rotate(0deg); }
                     33% { transform: translateY(-20px) rotate(2deg); }
