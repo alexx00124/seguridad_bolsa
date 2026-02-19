@@ -20,7 +20,7 @@ export class AuthRepository {
 		return prisma.autenticacion.create({
 			data: {
 				email: data.email,
-				contraseña_incritada: data.contraseñaIncritada,
+				contrasenia_incritada: data.contraseniaIncritada,
 				rol: data.rol,
 				tipo_documento: data.tipoDocumento,
 				numero_documento: data.numeroDocumento,
@@ -36,7 +36,7 @@ export class AuthRepository {
 	async updatePassword(id, hash) {
 		return prisma.autenticacion.update({
 			where: { id },
-			data: { contraseña_incritada: hash },
+			data: { contrasenia_incritada: hash },
 		});
 	}
 

@@ -60,7 +60,7 @@ export class PrismaAuthRepository {
 	async updatePassword(id, hash) {
 		return this.prisma.autenticacion.update({
 			where: { id },
-			data: { contraseñaIncritada: hash },
+			data: { contraseniaIncritada: hash },
 		});
 	}
 

@@ -3,14 +3,42 @@ const ROLES = new Set(["ESTUDIANTE", "FUNCIONARIO"]);
 const SUBTIPOS = new Set(["ACTIVO", "EGRESADO"]);
 const DOCUMENTOS = new Set(["CC", "CE", "TI", "PAS"]);
 
+const PASSWORD_REQUIREMENTS = {
+	minLength: 8,
+	hasUpperCase: /[A-Z]/,
+	hasLowerCase: /[a-z]/,
+	hasNumber: /[0-9]/,
+	hasSpecialChar: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/,
+};
+
+export const validatePassword = (password) => {
+	if (!password || password.length < PASSWORD_REQUIREMENTS.minLength) {
+		return "La contraseña debe tener al menos 8 caracteres.";
+	}
+	if (!PASSWORD_REQUIREMENTS.hasUpperCase.test(password)) {
+		return "La contraseña debe contener al menos una mayuscula.";
+	}
+	if (!PASSWORD_REQUIREMENTS.hasLowerCase.test(password)) {
+		return "La contraseña debe contener al menos una minuscula.";
+	}
+	if (!PASSWORD_REQUIREMENTS.hasNumber.test(password)) {
+		return "La contraseña debe contener al menos un numero.";
+	}
+	if (!PASSWORD_REQUIREMENTS.hasSpecialChar.test(password)) {
+		return "La contraseña debe contener al menos un caracter especial (!@#$%^&*()_+-=[]{}etc).";
+	}
+	return null;
+};
+
 export const validateRegisterPayload = (payload) => {
 	const details = {};
 
 	if (!payload?.email || !EMAIL_REGEX.test(payload.email)) {
 		details.email = "Correo invalido.";
 	}
-	if (!payload?.password || payload.password.length < 8) {
-		details.password = "La contraseña debe tener al menos 8 caracteres.";
+	const passwordError = validatePassword(payload?.password);
+	if (passwordError) {
+		details.password = passwordError;
 	}
 	if (!payload?.rol || !ROLES.has(payload.rol)) {
 		details.rol = "Rol invalido. Use ESTUDIANTE o FUNCIONARIO.";
@@ -52,8 +80,9 @@ export const validateResetPasswordPayload = (payload) => {
 	if (!payload?.token || typeof payload.token !== "string") {
 		details.token = "Token requerido.";
 	}
-	if (!payload?.password || payload.password.length < 8) {
-		details.password = "La contraseña debe tener al menos 8 caracteres.";
+	const passwordError = validatePassword(payload?.password);
+	if (passwordError) {
+		details.password = passwordError;
 	}
 	return Object.keys(details).length ? details : null;
 };

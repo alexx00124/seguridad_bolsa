@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { ROUTES } from "../../../utils/constants";
 import { authAPI } from "../../../services/api/auth.api";
+import { getPasswordRequirements } from "../../../utils/passwordValidation";
 
 export const ResetPassword = () => {
 	const [searchParams] = useSearchParams();
@@ -13,17 +14,23 @@ export const ResetPassword = () => {
 	const [loading, setLoading] = useState(false);
 	const [success, setSuccess] = useState(false);
 	const [error, setError] = useState("");
+	const [passwordFocused, setPasswordFocused] = useState(false);
+
+	const PASSWORD_REQUIREMENTS = getPasswordRequirements();
+	const checkRequirement = (req) => req.test(password || "");
+	const allPasswordRequirementsMet =
+		PASSWORD_REQUIREMENTS.every(checkRequirement);
 
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		setError("");
 
-		if (password.length < 8) {
-			setError("La contraseña debe tener al menos 8 caracteres.");
+		if (!allPasswordRequirementsMet) {
+			setError("La contrasena no cumple con los requisitos de seguridad.");
 			return;
 		}
 		if (password !== confirmPassword) {
-			setError("Las contraseñas no coinciden.");
+			setError("Las contrasenas no coinciden.");
 			return;
 		}
 
@@ -185,7 +192,7 @@ export const ResetPassword = () => {
 						</h2>
 						{success ? (
 							<p className="text-green-600">
-								Tu contraseñaa ha sido actualizada correctamente.
+								Tu contraseña ha sido actualizada correctamente.
 							</p>
 						) : (
 							<p className="text-gray-600">Ingresa tu nueva contraseña.</p>
@@ -209,7 +216,7 @@ export const ResetPassword = () => {
 									htmlFor="password"
 									className="block text-sm font-medium text-gray-700 mb-2"
 								>
-									Nueva contraseña
+									Nueva contrasena
 								</label>
 								<input
 									id="password"
@@ -221,7 +228,31 @@ export const ResetPassword = () => {
 									placeholder="Minimo 8 caracteres"
 									value={password}
 									onChange={(e) => setPassword(e.target.value)}
+									onFocus={() => setPasswordFocused(true)}
+									onBlur={() => setPasswordFocused(false)}
 								/>
+								{(passwordFocused || password) && (
+									<div className="mt-2 p-2 bg-gray-50 rounded-md border border-gray-200">
+										<p className="text-xs text-gray-600 mb-1">
+											La contrasena debe tener:
+										</p>
+										<div className="grid grid-cols-2 gap-1">
+											{PASSWORD_REQUIREMENTS.map((req) => (
+												<div
+													key={req.key}
+													className={`text-xs flex items-center gap-1 ${
+														checkRequirement(req)
+															? "text-green-600"
+															: "text-gray-400"
+													}`}
+												>
+													<span>{checkRequirement(req) ? "✓" : "○"}</span>
+													<span>{req.label}</span>
+												</div>
+											))}
+										</div>
+									</div>
+								)}
 							</div>
 
 							<div>
@@ -250,10 +281,15 @@ export const ResetPassword = () => {
 
 							<button
 								type="submit"
-								disabled={loading || !password || !confirmPassword}
+								disabled={
+									loading ||
+									!password ||
+									!confirmPassword ||
+									!allPasswordRequirementsMet
+								}
 								className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
 							>
-								{loading ? "Actualizando..." : "Restablecer contraseña"}
+								{loading ? "Actualizando..." : "Restablecer contrasena"}
 							</button>
 						</form>
 					)}

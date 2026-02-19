@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContextt";
+import { getPasswordRequirements } from "../../../utils/passwordValidation";
 
 const DOCUMENT_TYPES = [
 	{ value: "CC", label: "Cédula de ciudadanía" },
@@ -18,6 +19,8 @@ const STUDENT_TYPES = [
 	{ value: "ACTIVO", label: "Estudiante activo" },
 	{ value: "EGRESADO", label: "Egresado" },
 ];
+
+const PASSWORD_REQUIREMENTS = getPasswordRequirements();
 
 export const EmailRegister = () => {
 	const [formData, setFormData] = useState({
@@ -37,8 +40,13 @@ export const EmailRegister = () => {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
+	const [passwordFocused, setPasswordFocused] = useState(false);
 	const { registerWithEmail } = useAuth();
 	const navigate = useNavigate();
+
+	const checkRequirement = (req) => req.test(formData.password || "");
+	const allPasswordRequirementsMet =
+		PASSWORD_REQUIREMENTS.every(checkRequirement);
 
 	const isPasswordMismatch =
 		formData.password &&
@@ -50,6 +58,7 @@ export const EmailRegister = () => {
 		formData.password &&
 		formData.confirmPassword &&
 		!isPasswordMismatch &&
+		allPasswordRequirementsMet &&
 		formData.primerNombre.trim() &&
 		formData.primerApellido.trim() &&
 		formData.tipoDocumento &&
@@ -224,9 +233,11 @@ export const EmailRegister = () => {
 								name="password"
 								value={formData.password}
 								onChange={handleChange}
+								onFocus={() => setPasswordFocused(true)}
+								onBlur={() => setPasswordFocused(false)}
 								required
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-								placeholder="Tu contraseña"
+								placeholder="Tu contrasena"
 							/>
 							<button
 								type="button"
@@ -236,6 +247,28 @@ export const EmailRegister = () => {
 								{showPassword ? "Ocultar" : "Mostrar"}
 							</button>
 						</div>
+						{(passwordFocused || formData.password) && (
+							<div className="mt-2 p-2 bg-gray-50 rounded-md border border-gray-200">
+								<p className="text-xs text-gray-600 mb-1">
+									La contrasena debe tener:
+								</p>
+								<div className="grid grid-cols-2 gap-1">
+									{PASSWORD_REQUIREMENTS.map((req) => (
+										<div
+											key={req.key}
+											className={`text-xs flex items-center gap-1 ${
+												checkRequirement(req)
+													? "text-green-600"
+													: "text-gray-400"
+											}`}
+										>
+											<span>{checkRequirement(req) ? "✓" : "○"}</span>
+											<span>{req.label}</span>
+										</div>
+									))}
+								</div>
+							</div>
+						)}
 					</div>
 					<div>
 						<label
