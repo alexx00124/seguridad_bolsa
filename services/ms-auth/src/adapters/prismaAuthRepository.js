@@ -57,6 +57,13 @@ export class PrismaAuthRepository {
 		});
 	}
 
+	async updatePassword(id, hash) {
+		return this.prisma.autenticacion.update({
+			where: { id },
+			data: { contraseniaIncritada: hash },
+		});
+	}
+
 	isLocked(user) {
 		return user.bloqueadoHasta && user.bloqueadoHasta > new Date();
 	}

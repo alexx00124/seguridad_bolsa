@@ -49,6 +49,11 @@ export const authErrors = {
 		message: "El subtipo de estudiante es invalido.",
 		httpStatus: 400,
 	},
+	INVALID_RESET_TOKEN: {
+		code: "INVALID_RESET_TOKEN",
+		message: "El token de recuperacion es invalido o ha expirado.",
+		httpStatus: 400,
+	},
 	ACCOUNT_LOCKED: {
 		code: "ACCOUNT_LOCKED",
 		message: "Cuenta bloqueada temporalmente por múltiples intentos fallidos. Intenta de nuevo en 15 minutos.",

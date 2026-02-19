@@ -39,6 +39,25 @@ export const validateRegisterPayload = (payload) => {
 	return Object.keys(details).length ? details : null;
 };
 
+export const validateForgotPasswordPayload = (payload) => {
+	const details = {};
+	if (!payload?.email || !EMAIL_REGEX.test(payload.email)) {
+		details.email = "Correo invalido.";
+	}
+	return Object.keys(details).length ? details : null;
+};
+
+export const validateResetPasswordPayload = (payload) => {
+	const details = {};
+	if (!payload?.token || typeof payload.token !== "string") {
+		details.token = "Token requerido.";
+	}
+	if (!payload?.password || payload.password.length < 8) {
+		details.password = "La contrasenia debe tener al menos 8 caracteres.";
+	}
+	return Object.keys(details).length ? details : null;
+};
+
 export const validateLoginPayload = (payload) => {
 	const details = {};
 	if (!payload?.email || !EMAIL_REGEX.test(payload.email)) {

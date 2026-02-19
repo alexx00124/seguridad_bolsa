@@ -1,7 +1,68 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { ROUTES } from "../../../utils/constants";
+import { authAPI } from "../../../services/api/auth.api";
 
 export const ResetPassword = () => {
+	const [searchParams] = useSearchParams();
+	const navigate = useNavigate();
+	const token = searchParams.get("token");
+
+	const [password, setPassword] = useState("");
+	const [confirmPassword, setConfirmPassword] = useState("");
+	const [loading, setLoading] = useState(false);
+	const [success, setSuccess] = useState(false);
+	const [error, setError] = useState("");
+
+	const handleSubmit = async (e) => {
+		e.preventDefault();
+		setError("");
+
+		if (password.length < 8) {
+			setError("La contrasenia debe tener al menos 8 caracteres.");
+			return;
+		}
+		if (password !== confirmPassword) {
+			setError("Las contrasenias no coinciden.");
+			return;
+		}
+
+		setLoading(true);
+		try {
+			await authAPI.resetPassword({ token, password });
+			setSuccess(true);
+		} catch (err) {
+			const serverError = err?.response?.data?.error;
+			if (serverError?.code === "INVALID_RESET_TOKEN") {
+				setError("El enlace es invalido o ha expirado. Solicita uno nuevo.");
+			} else {
+				setError("Ocurrio un error. Intenta de nuevo mas tarde.");
+			}
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	if (!token) {
+		return (
+			<div className="min-h-screen bg-slate-100 flex items-center justify-center relative overflow-hidden py-12 px-4 sm:px-6 lg:px-8">
+				<div className="max-w-md w-full space-y-8 relative z-10">
+					<div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-200 text-center">
+						<p className="text-red-600 mb-4">
+							Enlace invalido. No se encontro un token de recuperacion.
+						</p>
+						<Link
+							to={ROUTES.FORGOT_PASSWORD}
+							className="text-blue-600 hover:text-blue-700 font-medium"
+						>
+							Solicitar nuevo enlace
+						</Link>
+					</div>
+				</div>
+			</div>
+		);
+	}
+
 	return (
 		<div className="min-h-screen bg-slate-100 flex items-center justify-center relative overflow-hidden py-12 px-4 sm:px-6 lg:px-8">
 			{/* Elementos decorativos */}
@@ -9,7 +70,7 @@ export const ResetPassword = () => {
 			<div className="absolute bottom-20 right-10 w-32 h-32 bg-slate-700 rounded-full opacity-8"></div>
 			<div className="absolute top-1/2 right-20 w-16 h-16 bg-blue-500 rounded-full opacity-12"></div>
 
-			{/* Header con navegación */}
+			{/* Header con navegacion */}
 			<div className="absolute top-0 left-0 w-full p-6">
 				<div className="flex items-center justify-between">
 					<Link
@@ -17,7 +78,6 @@ export const ResetPassword = () => {
 						className="flex items-center space-x-3 text-slate-700 hover:text-blue-600 transition-colors"
 					>
 						<div className="flex items-center space-x-6">
-							{/* Imagen del logotipo integrada */}
 							<div className="relative group">
 								<img
 									src="/LOGOTIPO.png"
@@ -28,15 +88,12 @@ export const ResetPassword = () => {
 											"drop-shadow(0 1px 3px rgba(2,0,102,0.15)) brightness(1.02)",
 									}}
 								/>
-								{/* Sutil resplandor en hover */}
 								<div className="absolute inset-0 rounded-lg bg-gradient-to-br from-blue-50 to-yellow-50 opacity-0 group-hover:opacity-30 transition-all duration-300 -z-10 blur-sm scale-110"></div>
 							</div>
 
-							{/* Logo textual UDC | EMPLEO */}
 							<div className="flex items-center space-x-3 relative group cursor-pointer">
 								<div className="relative transform transition-all duration-500 group-hover:scale-105">
 									<div className="flex items-center space-x-3">
-										{/* UDC */}
 										<div className="relative">
 											<h1 className="text-2xl font-black tracking-tight leading-none relative">
 												<span
@@ -47,23 +104,18 @@ export const ResetPassword = () => {
 												</span>
 											</h1>
 										</div>
-
-										{/* Separador */}
 										<div className="relative flex items-center">
 											<div
 												className="w-1 h-6 rounded-full relative overflow-hidden transform group-hover:scale-110 transition-transform duration-500"
 												style={{ backgroundColor: "rgb(255,203,0)" }}
 											></div>
 										</div>
-
-										{/* EMPLEO */}
 										<div className="relative flex flex-col">
 											<h2
 												className="text-sm font-black tracking-wider leading-none relative"
 												style={{ color: "rgb(211,30,41)" }}
 											>
 												EMPLEO
-												{/* PORTAL */}
 												<span
 													className="absolute -top-1 -right-8 text-[8px] font-bold opacity-50 tracking-widest"
 													style={{ color: "rgb(2,0,102)" }}
@@ -90,7 +142,6 @@ export const ResetPassword = () => {
 						className="flex items-center justify-center text-slate-600 hover:text-slate-800 transition-all duration-200 bg-white bg-opacity-80 hover:bg-opacity-100 p-3 rounded-full border border-slate-200 hover:border-slate-300 hover:shadow-sm"
 						title="Ir al inicio"
 					>
-						{/* Ícono de casa más grande */}
 						<svg
 							className="w-6 h-6"
 							fill="none"
@@ -130,12 +181,82 @@ export const ResetPassword = () => {
 							</svg>
 						</div>
 						<h2 className="text-3xl font-bold text-gray-900 mb-2">
-							Restablecer <span className="text-blue-600">Contraseña</span>
+							Restablecer <span className="text-blue-600">Contrasenia</span>
 						</h2>
-						<p className="text-gray-600">
-							Restablecimiento de contraseña no disponible por el momento.
-						</p>
+						{success ? (
+							<p className="text-green-600">
+								Tu contrasenia ha sido actualizada correctamente.
+							</p>
+						) : (
+							<p className="text-gray-600">Ingresa tu nueva contrasenia.</p>
+						)}
 					</div>
+
+					{success ? (
+						<div className="text-center">
+							<button
+								type="button"
+								onClick={() => navigate(ROUTES.AUTH)}
+								className="py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 cursor-pointer"
+							>
+								Ir a iniciar sesion
+							</button>
+						</div>
+					) : (
+						<form onSubmit={handleSubmit} className="space-y-6">
+							<div>
+								<label
+									htmlFor="password"
+									className="block text-sm font-medium text-gray-700 mb-2"
+								>
+									Nueva contrasenia
+								</label>
+								<input
+									id="password"
+									name="password"
+									type="password"
+									required
+									minLength={8}
+									className="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white text-lg"
+									placeholder="Minimo 8 caracteres"
+									value={password}
+									onChange={(e) => setPassword(e.target.value)}
+								/>
+							</div>
+
+							<div>
+								<label
+									htmlFor="confirmPassword"
+									className="block text-sm font-medium text-gray-700 mb-2"
+								>
+									Confirmar contrasenia
+								</label>
+								<input
+									id="confirmPassword"
+									name="confirmPassword"
+									type="password"
+									required
+									minLength={8}
+									className="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white text-lg"
+									placeholder="Repite tu contrasenia"
+									value={confirmPassword}
+									onChange={(e) => setConfirmPassword(e.target.value)}
+								/>
+							</div>
+
+							{error && (
+								<div className="text-red-600 text-sm text-center">{error}</div>
+							)}
+
+							<button
+								type="submit"
+								disabled={loading || !password || !confirmPassword}
+								className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+							>
+								{loading ? "Actualizando..." : "Restablecer contrasenia"}
+							</button>
+						</form>
+					)}
 				</div>
 			</div>
 		</div>

@@ -2,6 +2,8 @@ import express from "express";
 import { prisma } from "../adapters/prismaClient.js";
 import { PrismaAuthRepository } from "../adapters/prismaAuthRepository.js";
 import { PrismaSessionRepository } from "../adapters/prismaSessionRepository.js";
+import { PrismaTokenRepository } from "../adapters/prismaTokenRepository.js";
+import { NodemailerEmailService } from "../adapters/nodemailerEmailService.js";
 import { AuthService } from "../application/authService.js";
 import { buildRoutes } from "../adapters/http/routes.js";
 
@@ -12,7 +14,9 @@ app.use(express.json());
 
 const authRepository = new PrismaAuthRepository(prisma);
 const sessionRepository = new PrismaSessionRepository(prisma);
-const authService = new AuthService(authRepository, sessionRepository);
+const tokenRepository = new PrismaTokenRepository(prisma);
+const emailService = new NodemailerEmailService();
+const authService = new AuthService(authRepository, sessionRepository, tokenRepository, emailService);
 
 app.use(buildRoutes(authService));
 

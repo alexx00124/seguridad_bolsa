@@ -33,4 +33,11 @@ export class AuthRepository {
 		});
 	}
 
+	async updatePassword(id, hash) {
+		return prisma.autenticacion.update({
+			where: { id },
+			data: { contrasenia_incritada: hash },
+		});
+	}
+
 }

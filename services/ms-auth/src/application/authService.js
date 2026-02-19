@@ -1,14 +1,17 @@
 import bcrypt from "bcrypt";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes, createHash } from "node:crypto";
 
 const SESSION_TTL_DAYS = 7;
 const BCRYPT_ROUNDS = 12;
 const MAX_FAILED_ATTEMPTS = 5;
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 export class AuthService {
-	constructor(authRepository, sessionRepository) {
+	constructor(authRepository, sessionRepository, tokenRepository, emailService) {
 		this.authRepository = authRepository;
 		this.sessionRepository = sessionRepository;
+		this.tokenRepository = tokenRepository;
+		this.emailService = emailService;
 	}
 
 	async register(payload) {
@@ -114,6 +117,51 @@ export class AuthService {
 		}
 
 		return { user };
+	}
+
+	async forgotPassword(email) {
+		const user = await this.authRepository.findByEmail(email);
+		if (!user) {
+			return { ok: true };
+		}
+
+		await this.tokenRepository.deleteExpiredByUsuarioId(user.id);
+
+		const rawToken = randomBytes(32).toString("hex");
+		const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+		const expiraEn = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+
+		await this.tokenRepository.create({
+			usuarioId: user.id,
+			tokenHash,
+			expiraEn,
+		});
+
+		const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+		const resetUrl = `${frontendUrl}/reset-password?token=${rawToken}`;
+
+		try {
+			await this.emailService.sendPasswordResetEmail(email, resetUrl);
+		} catch (err) {
+			console.error("Error enviando email de recuperacion:", err);
+		}
+
+		return { ok: true };
+	}
+
+	async resetPassword({ token, password }) {
+		const tokenHash = createHash("sha256").update(token).digest("hex");
+		const record = await this.tokenRepository.findByTokenHash(tokenHash);
+
+		if (!record || record.usado || record.expiraEn < new Date()) {
+			return { error: "INVALID_RESET_TOKEN" };
+		}
+
+		const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+		await this.authRepository.updatePassword(record.usuarioId, passwordHash);
+		await this.tokenRepository.markAsUsed(record.id);
+
+		return { ok: true };
 	}
 
 	async createSession(userId) {

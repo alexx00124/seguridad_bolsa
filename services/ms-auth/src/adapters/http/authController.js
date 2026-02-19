@@ -2,6 +2,8 @@ import { buildError } from "../../domain/authErrors.js";
 import {
 	validateLoginPayload,
 	validateRegisterPayload,
+	validateForgotPasswordPayload,
+	validateResetPasswordPayload,
 } from "../../domain/authValidation.js";
 
 const SESSION_PREFIX = "Session ";
@@ -74,7 +76,35 @@ export const buildAuthController = (authService) => {
 		return res.status(200).json({ user: sanitizeUser(result.user) });
 	};
 
-	return { register, login, logout, me };
+	const forgotPassword = async (req, res) => {
+		const validation = validateForgotPasswordPayload(req.body);
+		if (validation) {
+			const error = buildError("INVALID_PAYLOAD", validation);
+			return res.status(error.httpStatus).json({ error });
+		}
+		await authService.forgotPassword(req.body.email);
+		return res.status(200).json({
+			message: "Si el correo existe, recibiras un enlace de recuperacion.",
+		});
+	};
+
+	const resetPassword = async (req, res) => {
+		const validation = validateResetPasswordPayload(req.body);
+		if (validation) {
+			const error = buildError("INVALID_PAYLOAD", validation);
+			return res.status(error.httpStatus).json({ error });
+		}
+		const result = await authService.resetPassword(req.body);
+		if (result.error) {
+			const error = buildError(result.error);
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(200).json({
+			message: "Contrasenia actualizada correctamente.",
+		});
+	};
+
+	return { register, login, logout, me, forgotPassword, resetPassword };
 };
 
 const sanitizeUser = (user) => ({
