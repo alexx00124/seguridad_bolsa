@@ -113,6 +113,7 @@ model HojaDeVida {
 	habilidades         String?
 	habilidadesBlandas  String?       @map("habilidades_blandas")
 	experiencia         String?
+	referenciasLaborales Json?        @map("referencias_laborales")
 	educacion           String?
 	certificaciones     String?
 	proyectos           String?
