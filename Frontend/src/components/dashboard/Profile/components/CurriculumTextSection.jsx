@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../../../../hooks/useTheme.jsx";
 import { useAuth } from "../../../../hooks/useAuth";
 import {
@@ -11,6 +11,45 @@ import { aiService } from "../../../../services/api/ai.api.js";
 import { PersonalInfoSection } from "./PersonalInfoSection.jsx";
 import { ProfessionalInfoSection } from "./ProfessionalInfoSection.jsx";
 import { AIActionsSection } from "./AIActionsSection.jsx";
+
+const generateReferenceId = () => {
+	if (globalThis.crypto?.randomUUID) {
+		return globalThis.crypto.randomUUID();
+	}
+	return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+};
+
+const createReference = () => ({
+	id: generateReferenceId(),
+	nombre: "",
+	apellido: "",
+	telefono: "",
+});
+
+const normalizeReferences = (value) => {
+	if (!value) {
+		return [];
+	}
+	if (Array.isArray(value)) {
+		return value.filter(Boolean).map((item) => ({
+			id: item?.id || item?._id || generateReferenceId(),
+			nombre: item?.nombre || "",
+			apellido: item?.apellido || "",
+			telefono: item?.telefono || "",
+		}));
+	}
+	if (typeof value === "object") {
+		return [
+			{
+				id: value?.id || value?._id || generateReferenceId(),
+				nombre: value?.nombre || "",
+				apellido: value?.apellido || "",
+				telefono: value?.telefono || "",
+			},
+		];
+	}
+	return [];
+};
 
 export const CurriculumTextSection = () => {
 	const { getThemeClasses, isDark } = useTheme();
@@ -38,6 +77,7 @@ export const CurriculumTextSection = () => {
 	// Estados para la funcionalidad de IA
 	const [isProcessingAI, setIsProcessingAI] = useState(false);
 	const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+	const formRef = useRef(null);
 
 	const [formData, setFormData] = useState({
 		primerNombre: "",
@@ -62,6 +102,7 @@ export const CurriculumTextSection = () => {
 		educations: "",
 		certificaciones: "",
 		projects: "",
+		referenciasLaborales: [createReference()],
 	});
 
 	// Alertas nativas (burbujas) con mensajes en español
@@ -98,7 +139,7 @@ export const CurriculumTextSection = () => {
 			case "nivelEducativo":
 				return "Nivel educativo";
 			case "professionalProfile":
-				return "Perfil profesional";
+				return "Acerca de mí";
 			case "technicalSkills":
 				return "Habilidades técnicas";
 			case "softSkills":
@@ -111,6 +152,14 @@ export const CurriculumTextSection = () => {
 				return "Certificaciones";
 			case "projects":
 				return "Proyectos destacados";
+			case "referenciasLaborales":
+				return "Referencias laborales";
+			case "referenciaNombre":
+				return "Nombre de referencia";
+			case "referenciaApellido":
+				return "Apellido de referencia";
+			case "referenciaTelefono":
+				return "Teléfono de referencia";
 			default:
 				return "Campo";
 		}
@@ -129,6 +178,13 @@ export const CurriculumTextSection = () => {
 				msg = "Debe tener al menos 50 caracteres.";
 			} else if (field === "experiences" || field === "projects") {
 				msg = "Debe tener al menos 20 caracteres.";
+			} else if (field === "referenciaTelefono") {
+				msg = "Debe tener 10 dígitos.";
+			} else if (
+				field === "referenciaNombre" ||
+				field === "referenciaApellido"
+			) {
+				msg = "Debe tener al menos 3 caracteres.";
 			} else if (
 				field === "technicalSkills" ||
 				field === "softSkills" ||
@@ -159,6 +215,13 @@ export const CurriculumTextSection = () => {
 				msg = "Debe tener máximo 80 caracteres.";
 			} else if (field === "professionalProfile" || field === "educations") {
 				msg = "Debe tener máximo 1000 caracteres.";
+			} else if (field === "referenciaTelefono") {
+				msg = "Debe tener 10 dígitos.";
+			} else if (
+				field === "referenciaNombre" ||
+				field === "referenciaApellido"
+			) {
+				msg = "Debe tener máximo 50 caracteres.";
 			} else if (field === "certificaciones") {
 				msg = "Debe tener máximo 1000 caracteres.";
 			} else if (field === "projects") {
@@ -177,6 +240,8 @@ export const CurriculumTextSection = () => {
 				msg = "Solo números (0-9).";
 			} else if (field === "phone") {
 				msg = "Debe ser un móvil colombiano (ej: 3001234567).";
+			} else if (field === "referenciaTelefono") {
+				msg = "Debe tener 10 dígitos numéricos.";
 			} else if (field === "portfolio") {
 				msg = "Debe ser una URL válida (http:// o https://).";
 			} else if (field === "correoElectronico") {
@@ -210,6 +275,7 @@ export const CurriculumTextSection = () => {
 	// Actualizar formData cuando cambie el curriculum
 	useEffect(() => {
 		if (curriculum) {
+			const referencias = normalizeReferences(curriculum.referenciasLaborales);
 			setFormData({
 				primerNombre: curriculum.primerNombre || "",
 				segundoNombre: curriculum.segundoNombre || "",
@@ -237,6 +303,8 @@ export const CurriculumTextSection = () => {
 				educations: curriculum.educations || "",
 				certificaciones: curriculum.certificaciones || "",
 				projects: curriculum.projects || "",
+				referenciasLaborales:
+					referencias.length > 0 ? referencias : [createReference()],
 			});
 			return;
 		}
@@ -272,6 +340,7 @@ export const CurriculumTextSection = () => {
 			educations: "",
 			certificaciones: "",
 			projects: "",
+			referenciasLaborales: [createReference()],
 		});
 	}, [curriculum, user]);
 
@@ -308,6 +377,61 @@ export const CurriculumTextSection = () => {
 		});
 	};
 
+	const handleReferenceChange = (index, field, value) => {
+		setFormData((prev) => {
+			const references = Array.isArray(prev.referenciasLaborales)
+				? [...prev.referenciasLaborales]
+				: [];
+			const current = references[index] || createReference();
+			let newValue = value;
+			if (field === "telefono") {
+				newValue = value.replace(/\D+/g, "").slice(0, 10);
+			}
+			references[index] = {
+				...current,
+				[field]: newValue,
+			};
+			return { ...prev, referenciasLaborales: references };
+		});
+	};
+
+	const addReference = () => {
+		setFormData((prev) => {
+			const references = Array.isArray(prev.referenciasLaborales)
+				? [...prev.referenciasLaborales]
+				: [];
+			references.push(createReference());
+			return { ...prev, referenciasLaborales: references };
+		});
+	};
+
+	const removeReference = (index) => {
+		setFormData((prev) => {
+			const references = Array.isArray(prev.referenciasLaborales)
+				? [...prev.referenciasLaborales]
+				: [];
+			if (references.length <= 1) {
+				return prev;
+			}
+			references.splice(index, 1);
+			return { ...prev, referenciasLaborales: references };
+		});
+	};
+
+	const buildPayload = (data) => {
+		const references = Array.isArray(data.referenciasLaborales)
+			? data.referenciasLaborales
+			: [];
+		return {
+			...data,
+			referenciasLaborales: references.map((ref) => ({
+				nombre: String(ref?.nombre || "").trim(),
+				apellido: String(ref?.apellido || "").trim(),
+				telefono: String(ref?.telefono || "").trim(),
+			})),
+		};
+	};
+
 	const getMissingRequiredFields = (data) => {
 		const requiredFields = [
 			"primerNombre",
@@ -338,7 +462,25 @@ export const CurriculumTextSection = () => {
 	};
 
 	const ensureRequiredFields = () => {
+		if (formRef.current && !formRef.current.reportValidity()) {
+			showError("Debes completar todos los campos obligatorios.");
+			return false;
+		}
 		const missing = getMissingRequiredFields(formData);
+		const references = Array.isArray(formData.referenciasLaborales)
+			? formData.referenciasLaborales
+			: [];
+		const referencesValid =
+			references.length > 0 &&
+			references.every(
+				(ref) =>
+					String(ref?.nombre || "").trim() &&
+					String(ref?.apellido || "").trim() &&
+					/^[0-9]{10}$/.test(String(ref?.telefono || "")),
+			);
+		if (!referencesValid) {
+			missing.push("referenciasLaborales");
+		}
 		if (!missing.length) {
 			return true;
 		}
@@ -360,7 +502,8 @@ export const CurriculumTextSection = () => {
 		setIsSubmitting(true);
 
 		try {
-			const result = await saveOrUpdateCurriculum(formData);
+			const payload = buildPayload(formData);
+			const result = await saveOrUpdateCurriculum(payload);
 			if (result.success) {
 				if (estadoActual !== "BORRADOR") {
 					const stateResult = await updateEstado("BORRADOR");
@@ -390,7 +533,8 @@ export const CurriculumTextSection = () => {
 		}
 		setIsSubmitting(true);
 		try {
-			const result = await saveOrUpdateCurriculum(formData);
+			const payload = buildPayload(formData);
+			const result = await saveOrUpdateCurriculum(payload);
 			if (!result.success) {
 				showError(result.error || "Error al guardar el curriculum");
 				return;
@@ -469,9 +613,12 @@ export const CurriculumTextSection = () => {
 		}
 
 		// Verificar si hay datos existentes
-		const hasExistingData = Object.values(formData).some(
-			(value) => value && value.trim() !== "",
-		);
+		const hasExistingData = Object.values(formData).some((value) => {
+			if (Array.isArray(value)) {
+				return value.length > 0;
+			}
+			return value && String(value).trim() !== "";
+		});
 
 		if (hasExistingData) {
 			setShowConfirmDialog(true);
@@ -495,6 +642,9 @@ export const CurriculumTextSection = () => {
 
 			if (result.success && result.data) {
 				// Llenar el formulario con los datos de la IA
+				const referencias = normalizeReferences(
+					result.data.referenciasLaborales,
+				);
 				setFormData({
 					primerNombre: result.data.primerNombre || formData.primerNombre,
 					segundoNombre: result.data.segundoNombre || formData.segundoNombre,
@@ -516,6 +666,10 @@ export const CurriculumTextSection = () => {
 					experiences: result.data.experiences || formData.experiences,
 					educations: result.data.educations || formData.educations,
 					projects: result.data.projects || formData.projects,
+					referenciasLaborales:
+						referencias.length > 0
+							? referencias
+							: formData.referenciasLaborales,
 				});
 
 				showSuccess(
@@ -546,6 +700,7 @@ export const CurriculumTextSection = () => {
 
 	const handleCancel = () => {
 		if (curriculum) {
+			const referencias = normalizeReferences(curriculum.referenciasLaborales);
 			setFormData({
 				primerNombre: curriculum.primerNombre || "",
 				segundoNombre: curriculum.segundoNombre || "",
@@ -563,6 +718,10 @@ export const CurriculumTextSection = () => {
 				experiences: curriculum.experiences || "",
 				educations: curriculum.educations || "",
 				projects: curriculum.projects || "",
+				referenciasLaborales:
+					referencias.length > 0
+						? referencias
+						: [{ nombre: "", apellido: "", telefono: "" }],
 			});
 		}
 		setIsEditing(false);
@@ -789,7 +948,7 @@ export const CurriculumTextSection = () => {
 				onClose={clear}
 			/>
 
-			<form onSubmit={handleSaveDraft} className="space-y-6">
+			<form ref={formRef} onSubmit={handleSaveDraft} className="space-y-6">
 				{/* Información Personal */}
 				<PersonalInfoSection
 					formData={formData}
@@ -810,6 +969,9 @@ export const CurriculumTextSection = () => {
 					isEditing={isEditing}
 					theme={theme}
 					isDark={isDark}
+					handleReferenceChange={handleReferenceChange}
+					addReference={addReference}
+					removeReference={removeReference}
 				/>
 			</form>
 
