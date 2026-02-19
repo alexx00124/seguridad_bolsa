@@ -451,6 +451,10 @@ const mapPayload = (payload) => {
 		"experiencia",
 		payload.experiencia ?? payload.experiences,
 	);
+	const referencias = payload.referenciasLaborales ?? payload.laborReferences;
+	if (referencias !== undefined) {
+		data.referenciasLaborales = referencias;
+	}
 	setIfDefined(
 		data,
 		"educacion",
