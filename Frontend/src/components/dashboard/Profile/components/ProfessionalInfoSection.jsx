@@ -6,6 +6,9 @@ export const ProfessionalInfoSection = ({
 	handleInvalid,
 	clearCustomValidity,
 	isEditing,
+	handleReferenceChange,
+	addReference,
+	removeReference,
 }) => {
 	const { getThemeClasses, isDark } = useTheme();
 	const theme = getThemeClasses();
@@ -52,6 +55,7 @@ export const ProfessionalInfoSection = ({
 						onInvalid={handleInvalid("phone")}
 						onInput={clearCustomValidity}
 						disabled={!isEditing}
+						required
 						pattern="^\d{10}$"
 						minLength="10"
 						maxLength="10"
@@ -136,8 +140,115 @@ export const ProfessionalInfoSection = ({
 						/>
 					</div>
 				</div>
+
+				<div className="space-y-4">
+					{formData.referenciasLaborales.map((ref, index) => (
+						<div
+							key={ref.id || `ref-${index}`}
+							className="grid grid-cols-1 md:grid-cols-3 gap-4"
+						>
+							<div>
+								<FieldLabel
+									text={`Nombre de Referencia ${index + 1}`}
+									htmlFor={`referenciaNombre-${index}`}
+									required
+								/>
+								<input
+									type="text"
+									id={`referenciaNombre-${index}`}
+									name="referenciaNombre"
+									value={ref.nombre}
+									onChange={(event) =>
+										handleReferenceChange(index, "nombre", event.target.value)
+									}
+									onInvalid={handleInvalid("referenciaNombre")}
+									onInput={clearCustomValidity}
+									disabled={!isEditing}
+									required
+									minLength={3}
+									maxLength={50}
+									className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+									placeholder="Juan"
+								/>
+							</div>
+							<div>
+								<FieldLabel
+									text={`Apellido de Referencia ${index + 1}`}
+									htmlFor={`referenciaApellido-${index}`}
+									required
+								/>
+								<input
+									type="text"
+									id={`referenciaApellido-${index}`}
+									name="referenciaApellido"
+									value={ref.apellido}
+									onChange={(event) =>
+										handleReferenceChange(index, "apellido", event.target.value)
+									}
+									onInvalid={handleInvalid("referenciaApellido")}
+									onInput={clearCustomValidity}
+									disabled={!isEditing}
+									required
+									minLength={3}
+									maxLength={50}
+									className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+									placeholder="Perez"
+								/>
+							</div>
+							<div>
+								<FieldLabel
+									text={`Teléfono de Referencia ${index + 1}`}
+									htmlFor={`referenciaTelefono-${index}`}
+									required
+								/>
+								<input
+									type="tel"
+									id={`referenciaTelefono-${index}`}
+									name="referenciaTelefono"
+									value={ref.telefono}
+									onChange={(event) =>
+										handleReferenceChange(index, "telefono", event.target.value)
+									}
+									onInvalid={handleInvalid("referenciaTelefono")}
+									onInput={clearCustomValidity}
+									disabled={!isEditing}
+									required
+									pattern="^\d{10}$"
+									minLength={10}
+									maxLength={10}
+									className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+									placeholder="3016222125"
+								/>
+							</div>
+							<div className="md:col-span-3 flex items-center justify-between">
+								<p className={`text-xs ${theme.textSecondary}`}>
+									Agrega al menos una referencia laboral.
+								</p>
+								{formData.referenciasLaborales.length > 1 && (
+									<button
+										type="button"
+										onClick={() => removeReference(index)}
+										className={`text-xs font-medium ${isDark ? "text-red-300" : "text-red-600"}`}
+										disabled={!isEditing}
+									>
+										Eliminar
+									</button>
+								)}
+							</div>
+						</div>
+					))}
+					<button
+						type="button"
+						onClick={addReference}
+						className={`w-full md:w-auto px-4 py-2 text-sm font-medium rounded-lg border ${isDark ? "border-gray-600 text-gray-200 hover:bg-gray-800" : "border-gray-300 text-gray-700 hover:bg-gray-100"}`}
+						disabled={!isEditing}
+					>
+						+ Agregar otra referencia
+					</button>
+				</div>
+
 				<div>
-					<FieldLabel text="Perfil Profesional" htmlFor="professionalProfile" />
+					<FieldLabel text="Acerca de mí" htmlFor="professionalProfile" />
 					<textarea
 						id="professionalProfile"
 						name="professionalProfile"
@@ -151,7 +262,7 @@ export const ProfessionalInfoSection = ({
 						maxLength={1000}
 						rows={4}
 						className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 resize-vertical ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
-						placeholder="Describe tu perfil profesional, experiencia y objetivos..."
+						placeholder="Cuenta brevemente quién eres, tu enfoque profesional y objetivos..."
 					/>
 				</div>
 
