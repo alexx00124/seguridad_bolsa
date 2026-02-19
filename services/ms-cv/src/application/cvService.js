@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+const PDF_TEMPLATE_VERSION = "v4";
+
 export class CvService {
 	constructor(cvRepository, fileStorage, cvExtractor, pdfRenderer) {
 		this.cvRepository = cvRepository;
@@ -223,6 +225,7 @@ const buildPdfSnapshot = (cv, _includeSensitive) => {
 		numeroDocumento: cv?.datosSensibles?.numeroDocumento ?? null,
 	};
 	return {
+		templateVersion: PDF_TEMPLATE_VERSION,
 		fullName: buildFullName(cv),
 		tituloProfesional: cv?.tituloProfesional ?? null,
 		resumenProfesional: cv?.resumenProfesional ?? null,
@@ -240,6 +243,7 @@ const buildPdfSnapshot = (cv, _includeSensitive) => {
 		educacion: cv?.educacion ?? null,
 		certificaciones: cv?.certificaciones ?? null,
 		proyectos: cv?.proyectos ?? null,
+		referenciasLaborales: cv?.referenciasLaborales ?? null,
 		datosSensibles,
 	};
 };
