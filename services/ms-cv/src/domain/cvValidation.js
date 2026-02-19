@@ -2,6 +2,19 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ESTADOS = new Set(["BORRADOR", "LISTA"]);
 const isBlank = (value) => value === null || value === undefined || String(value).trim() === "";
 
+const normalizeReferences = (value) => {
+	if (!value) {
+		return [];
+	}
+	if (Array.isArray(value)) {
+		return value;
+	}
+	if (typeof value === "object") {
+		return [value];
+	}
+	return [];
+};
+
 export const validateCvPayload = (payload) => {
 	const details = {};
 	const emailContacto = payload?.emailContacto ?? payload?.correoElectronico;
@@ -74,6 +87,24 @@ export const validateCvRequired = (cv) => {
 	const tieneEducacion = Boolean(cv?.educacion?.trim());
 	if (!tieneExperiencia && !tieneEducacion) {
 		details.trayectoria = "Debe incluir experiencia o educacion.";
+	}
+	const referencias = normalizeReferences(cv?.referenciasLaborales);
+	if (!referencias.length) {
+		details.referenciasLaborales = "Debe incluir al menos una referencia laboral.";
+	} else {
+		const primera = referencias[0] || {};
+		if (isBlank(primera?.nombre)) {
+			details.referenciaNombre = "Nombre de referencia es requerido.";
+		}
+		if (isBlank(primera?.apellido)) {
+			details.referenciaApellido = "Apellido de referencia es requerido.";
+		}
+		const telefonoRef = primera?.telefono;
+		if (isBlank(telefonoRef)) {
+			details.referenciaTelefono = "Telefono de referencia es requerido.";
+		} else if (!/^\d{10}$/.test(String(telefonoRef))) {
+			details.referenciaTelefono = "Telefono de referencia invalido.";
+		}
 	}
 	return Object.keys(details).length ? details : null;
 };
