@@ -10,7 +10,7 @@ export const validateRegisterPayload = (payload) => {
 		details.email = "Correo invalido.";
 	}
 	if (!payload?.password || payload.password.length < 8) {
-		details.password = "La contrasenia debe tener al menos 8 caracteres.";
+		details.password = "La contraseña debe tener al menos 8 caracteres.";
 	}
 	if (!payload?.rol || !ROLES.has(payload.rol)) {
 		details.rol = "Rol invalido. Use ESTUDIANTE o FUNCIONARIO.";
@@ -53,7 +53,7 @@ export const validateResetPasswordPayload = (payload) => {
 		details.token = "Token requerido.";
 	}
 	if (!payload?.password || payload.password.length < 8) {
-		details.password = "La contrasenia debe tener al menos 8 caracteres.";
+		details.password = "La contraseña debe tener al menos 8 caracteres.";
 	}
 	return Object.keys(details).length ? details : null;
 };
@@ -64,7 +64,7 @@ export const validateLoginPayload = (payload) => {
 		details.email = "Correo invalido.";
 	}
 	if (!payload?.password) {
-		details.password = "Contrasenia requerida.";
+		details.password = "Contraseña requerida.";
 	}
 	return Object.keys(details).length ? details : null;
 };

@@ -100,7 +100,7 @@ export const buildAuthController = (authService) => {
 			return res.status(error.httpStatus).json({ error });
 		}
 		return res.status(200).json({
-			message: "Contrasenia actualizada correctamente.",
+			message: "Contraseña actualizada correctamente.",
 		});
 	};
 

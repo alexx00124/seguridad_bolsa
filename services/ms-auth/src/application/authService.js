@@ -25,7 +25,7 @@ export class AuthService {
 
 		const user = await this.authRepository.create({
 			email: payload.email,
-			contraseniaIncritada: passwordHash,
+			contraseñaIncritada: passwordHash,
 			rol: payload.rol,
 			tipoDocumento: payload.tipoDocumento,
 			numeroDocumento: payload.numeroDocumento,
@@ -68,7 +68,7 @@ export class AuthService {
 			};
 		}
 
-		const match = await bcrypt.compare(password, user.contraseniaIncritada);
+		const match = await bcrypt.compare(password, user.contraseñaIncritada);
 		if (!match) {
 			const updated = await this.authRepository.incrementFailedAttempts(user.id);
 			if (this.authRepository.isLocked(updated)) {

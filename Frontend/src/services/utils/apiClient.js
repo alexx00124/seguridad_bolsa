@@ -30,8 +30,12 @@ apiClient.interceptors.response.use(
 		if (error.response?.status === 401) {
 			sessionStorageService.clearAll();
 
-			// Solo redirigir si no estamos ya en la página de auth
-			if (!window.location.pathname.includes("/auth")) {
+			// No redirigir si estamos en páginas públicas
+			const publicPaths = ["/auth", "/reset-password", "/forgot-password"];
+			const isPublicPath = publicPaths.some((path) =>
+				window.location.pathname.startsWith(path),
+			);
+			if (!isPublicPath) {
 				window.location.href = "/auth";
 			}
 		}

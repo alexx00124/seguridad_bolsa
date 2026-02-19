@@ -19,11 +19,11 @@ export const ResetPassword = () => {
 		setError("");
 
 		if (password.length < 8) {
-			setError("La contrasenia debe tener al menos 8 caracteres.");
+			setError("La contraseña debe tener al menos 8 caracteres.");
 			return;
 		}
 		if (password !== confirmPassword) {
-			setError("Las contrasenias no coinciden.");
+			setError("Las contraseñas no coinciden.");
 			return;
 		}
 
@@ -181,14 +181,14 @@ export const ResetPassword = () => {
 							</svg>
 						</div>
 						<h2 className="text-3xl font-bold text-gray-900 mb-2">
-							Restablecer <span className="text-blue-600">Contrasenia</span>
+							Restablecer <span className="text-blue-600">Contraseña</span>
 						</h2>
 						{success ? (
 							<p className="text-green-600">
-								Tu contrasenia ha sido actualizada correctamente.
+								Tu contraseñaa ha sido actualizada correctamente.
 							</p>
 						) : (
-							<p className="text-gray-600">Ingresa tu nueva contrasenia.</p>
+							<p className="text-gray-600">Ingresa tu nueva contraseña.</p>
 						)}
 					</div>
 
@@ -209,7 +209,7 @@ export const ResetPassword = () => {
 									htmlFor="password"
 									className="block text-sm font-medium text-gray-700 mb-2"
 								>
-									Nueva contrasenia
+									Nueva contraseña
 								</label>
 								<input
 									id="password"
@@ -229,7 +229,7 @@ export const ResetPassword = () => {
 									htmlFor="confirmPassword"
 									className="block text-sm font-medium text-gray-700 mb-2"
 								>
-									Confirmar contrasenia
+									Confirmar contraseña
 								</label>
 								<input
 									id="confirmPassword"
@@ -238,7 +238,7 @@ export const ResetPassword = () => {
 									required
 									minLength={8}
 									className="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white text-lg"
-									placeholder="Repite tu contrasenia"
+									placeholder="Repite tu contraseña"
 									value={confirmPassword}
 									onChange={(e) => setConfirmPassword(e.target.value)}
 								/>
@@ -253,7 +253,7 @@ export const ResetPassword = () => {
 								disabled={loading || !password || !confirmPassword}
 								className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
 							>
-								{loading ? "Actualizando..." : "Restablecer contrasenia"}
+								{loading ? "Actualizando..." : "Restablecer contraseña"}
 							</button>
 						</form>
 					)}

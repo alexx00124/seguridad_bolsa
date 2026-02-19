@@ -62,7 +62,7 @@ export const ForgotPassword = () => {
 							</svg>
 						</div>
 						<h2 className="text-3xl font-bold text-gray-900 mb-2">
-							Recuperar contrasenia
+							Recuperar contraseña
 						</h2>
 						{sent ? (
 							<p className="text-green-600 text-base">
@@ -72,7 +72,7 @@ export const ForgotPassword = () => {
 						) : (
 							<p className="text-gray-600 text-base">
 								Ingresa tu correo electronico y te enviaremos un enlace para
-								restablecer tu contrasenia.
+								restablecer tu contraseña.
 							</p>
 						)}
 					</div>
