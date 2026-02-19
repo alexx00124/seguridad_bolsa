@@ -111,8 +111,20 @@ export class CvService {
 		if (cv.generatedPdfKey && cv.generatedPdfHash === hash) {
 			return { cv, cached: true };
 		}
+		let profileImage = null;
+		if (cv.profileImageKey) {
+			try {
+				profileImage = await this.fileStorage.getProfileImageContent(
+					cv.profileImageKey,
+				);
+			} catch (_error) {
+				profileImage = null;
+			}
+		}
 		const rendered = await this.pdfRenderer.renderCv(snapshot, {
 			includeSensitive,
+			profileImageBuffer: profileImage?.buffer,
+			profileImageMime: profileImage?.contentType,
 		});
 		const previousKey = cv.generatedPdfKey;
 		const stored = await this.fileStorage.uploadGeneratedPdf(
@@ -205,13 +217,11 @@ export class CvService {
 	}
 }
 
-const buildPdfSnapshot = (cv, includeSensitive) => {
-	const datosSensibles = includeSensitive
-		? {
-			tipoDocumento: cv?.datosSensibles?.tipoDocumento ?? null,
-			numeroDocumento: cv?.datosSensibles?.numeroDocumento ?? null,
-		}
-		: null;
+const buildPdfSnapshot = (cv, _includeSensitive) => {
+	const datosSensibles = {
+		tipoDocumento: cv?.datosSensibles?.tipoDocumento ?? null,
+		numeroDocumento: cv?.datosSensibles?.numeroDocumento ?? null,
+	};
 	return {
 		fullName: buildFullName(cv),
 		tituloProfesional: cv?.tituloProfesional ?? null,
@@ -221,6 +231,9 @@ const buildPdfSnapshot = (cv, includeSensitive) => {
 		pais: cv?.pais ?? null,
 		ciudad: cv?.ciudad ?? null,
 		portafolio: cv?.portafolio ?? null,
+		profileImageKey: cv?.profileImageKey ?? null,
+		profileImageMime: cv?.profileImageMime ?? null,
+		profileImageSize: cv?.profileImageSize ?? null,
 		habilidades: cv?.habilidades ?? null,
 		habilidadesBlandas: cv?.habilidadesBlandas ?? null,
 		experiencia: cv?.experiencia ?? null,
