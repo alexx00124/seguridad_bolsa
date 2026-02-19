@@ -21,4 +21,11 @@ export class PrismaSessionRepository {
 			data: { revocado: true },
 		});
 	}
+
+	async updateActivity(sessionId) {
+		return this.prisma.sesion.update({
+			where: { sessionId },
+			data: { ultimaActividad: new Date() },
+		});
+	}
 }

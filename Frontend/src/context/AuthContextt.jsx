@@ -6,8 +6,11 @@ import {
 	useCallback,
 	useRef,
 } from "react";
+import { useNavigate } from "react-router-dom";
 import { authAPI } from "../services/api/auth.api";
 import { sessionStorageService } from "../services/utils/sessionStorageService";
+import { useInactivityLogout } from "../hooks/useInactivityLogout";
+import { ROUTES } from "../utils/constants";
 
 const AuthContext = createContext();
 
@@ -26,7 +29,40 @@ export const AuthProvider = ({ children }) => {
 	const [loading, setLoading] = useState(true);
 	const [isAuthenticated, setIsAuthenticated] = useState(false);
 	const [needsPasswordSetup, setNeedsPasswordSetup] = useState(false);
-	const isCheckingAuthRef = useRef(false); // Flag para evitar llamadas concurrentes
+	const [inactivityWarning, setInactivityWarning] = useState(null);
+	const isCheckingAuthRef = useRef(false);
+	const navigate = useNavigate();
+
+	const handleInactivityLogout = useCallback(async () => {
+		setInactivityWarning(null);
+		try {
+			await authAPI.logout();
+		} catch (_error) {
+			// Ignorar errores
+		}
+		sessionStorageService.clearAll();
+		setUser(null);
+		setIsAuthenticated(false);
+		setNeedsPasswordSetup(false);
+		navigate(ROUTES.AUTH, { state: { reason: "inactivity" } });
+	}, [navigate]);
+
+	const handleInactivityWarning = useCallback((minutesRemaining) => {
+		setInactivityWarning(minutesRemaining);
+	}, []);
+
+	const handleActivityRestored = useCallback(() => {
+		if (inactivityWarning) {
+			setInactivityWarning(null);
+		}
+	}, [inactivityWarning]);
+
+	useInactivityLogout({
+		isAuthenticated,
+		onLogout: handleInactivityLogout,
+		onWarning: handleInactivityWarning,
+		onActivityRestored: handleActivityRestored,
+	});
 
 	// Función para revisar el estado de autenticación
 
@@ -164,10 +200,12 @@ export const AuthProvider = ({ children }) => {
 		loading,
 		isAuthenticated,
 		needsPasswordSetup,
-		loginWithEmail, // Nueva función
+		inactivityWarning,
+		loginWithEmail,
 		logout,
 		checkAuthStatus,
 		registerWithEmail,
+		extendSession: handleActivityRestored,
 	};
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

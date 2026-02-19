@@ -39,6 +39,11 @@ class AuthAPI {
 		});
 		return response.data;
 	}
+
+	async keepAlive() {
+		const response = await apiClient.post("/auth/keep-alive");
+		return response.data;
+	}
 }
 
 export const authAPI = new AuthAPI();

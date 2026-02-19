@@ -104,7 +104,21 @@ export const buildAuthController = (authService) => {
 		});
 	};
 
-	return { register, login, logout, me, forgotPassword, resetPassword };
+	const keepAlive = async (req, res) => {
+		const sessionId = extractSessionId(req);
+		if (!sessionId) {
+			const error = buildError("SESSION_REQUIRED");
+			return res.status(error.httpStatus).json({ error });
+		}
+		const result = await authService.keepAlive(sessionId);
+		if (result.error) {
+			const error = buildError(result.error);
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(200).json({ ok: true, expiraEn: result.expiraEn });
+	};
+
+	return { register, login, logout, me, forgotPassword, resetPassword, keepAlive };
 };
 
 const sanitizeUser = (user) => ({

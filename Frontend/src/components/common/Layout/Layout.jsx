@@ -1,4 +1,5 @@
 import { Sidebar } from "../Sidebar/Sidebar.jsx";
+import { InactivityWarning } from "../InactivityWarning/InactivityWarning.jsx";
 import { useTheme } from "../../../hooks/useTheme.jsx";
 
 export const Layout = ({ children }) => {
@@ -9,6 +10,7 @@ export const Layout = ({ children }) => {
 				<Sidebar />
 				<main className="flex-1 p-4 md:p-0">{children}</main>
 			</div>
+			<InactivityWarning />
 		</div>
 	);
 };

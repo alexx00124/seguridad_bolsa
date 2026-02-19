@@ -4,7 +4,8 @@ import { randomUUID, randomBytes, createHash } from "node:crypto";
 const SESSION_TTL_DAYS = 7;
 const BCRYPT_ROUNDS = 12;
 const MAX_FAILED_ATTEMPTS = 5;
-const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 
 export class AuthService {
 	constructor(authRepository, sessionRepository, tokenRepository, emailService) {
@@ -111,12 +112,40 @@ export class AuthService {
 			return { error: "SESSION_EXPIRED" };
 		}
 
+		const inactivityTime = Date.now() - session.ultimaActividad.getTime();
+		if (inactivityTime > INACTIVITY_TIMEOUT_MS) {
+			await this.sessionRepository.revokeBySessionId(sessionId);
+			return { error: "SESSION_INACTIVE" };
+		}
+
+		await this.sessionRepository.updateActivity(sessionId);
+
 		const user = await this.authRepository.findById(session.usuarioId);
 		if (!user) {
 			return { error: "USER_NOT_FOUND" };
 		}
 
 		return { user };
+	}
+
+	async keepAlive(sessionId) {
+		const session = await this.sessionRepository.findBySessionId(sessionId);
+		if (!session) {
+			return { error: "SESSION_NOT_FOUND" };
+		}
+
+		if (session.revocado || session.expiraEn < new Date()) {
+			return { error: "SESSION_EXPIRED" };
+		}
+
+		const inactivityTime = Date.now() - session.ultimaActividad.getTime();
+		if (inactivityTime > INACTIVITY_TIMEOUT_MS) {
+			await this.sessionRepository.revokeBySessionId(sessionId);
+			return { error: "SESSION_INACTIVE" };
+		}
+
+		await this.sessionRepository.updateActivity(sessionId);
+		return { ok: true, expiraEn: session.expiraEn };
 	}
 
 	async forgotPassword(email) {

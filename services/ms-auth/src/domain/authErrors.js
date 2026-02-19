@@ -24,6 +24,11 @@ export const authErrors = {
 		message: "La sesion expiro o fue revocada.",
 		httpStatus: 401,
 	},
+	SESSION_INACTIVE: {
+		code: "SESSION_INACTIVE",
+		message: "La sesion fue cerrada por inactividad.",
+		httpStatus: 401,
+	},
 	USER_NOT_FOUND: {
 		code: "USER_NOT_FOUND",
 		message: "El usuario no existe.",
