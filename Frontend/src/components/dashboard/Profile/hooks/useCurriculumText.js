@@ -90,11 +90,45 @@ export const useCurriculumText = () => {
 		[user, cacheKey],
 	);
 
+	const openPreviewWindow = useCallback(() => {
+		if (typeof window === "undefined") {
+			return null;
+		}
+		const previewWindow = window.open("about:blank", "_blank");
+		if (previewWindow) {
+			previewWindow.document.title = "Generando PDF";
+			previewWindow.document.body.innerHTML =
+				'<p style="font-family: Arial; padding: 16px;">Generando PDF...</p>';
+		}
+		return previewWindow;
+	}, []);
+
+	const openGeneratedPdf = useCallback(async (previewWindow) => {
+		const blob = await uploadsAPI.getGeneratedCurriculumPdfContent();
+		if (!blob || blob.size === 0) {
+			throw new Error("No se pudo obtener el PDF generado.");
+		}
+		const pdfBlob =
+			blob.type === "application/pdf"
+				? blob
+				: new Blob([blob], { type: "application/pdf" });
+		const pdfUrl = URL.createObjectURL(pdfBlob);
+		if (previewWindow) {
+			previewWindow.location.href = pdfUrl;
+		} else {
+			window.open(pdfUrl, "_blank");
+		}
+		setTimeout(() => {
+			URL.revokeObjectURL(pdfUrl);
+		}, 60000);
+	}, []);
+
 	const saveOrUpdateCurriculum = useCallback(
 		async (curriculumData) => {
 			try {
 				setSaving(true);
 				setError(null);
+				const previewWindow = openPreviewWindow();
 
 				const response =
 					await curriculumTextAPI.createOrUpdateCurriculum(curriculumData);
@@ -109,7 +143,14 @@ export const useCurriculumText = () => {
 
 				try {
 					await uploadsAPI.generateCurriculumPdf();
-				} catch (_error) {}
+					await openGeneratedPdf(previewWindow);
+				} catch (pdfError) {
+					if (previewWindow) {
+						previewWindow.document.body.innerHTML =
+							'<p style="font-family: Arial; padding: 16px;">No se pudo generar el PDF.</p>';
+					}
+					console.error("Error generando PDF:", pdfError);
+				}
 
 				return { success: true, data: updatedCurriculum };
 			} catch (err) {
@@ -124,7 +165,7 @@ export const useCurriculumText = () => {
 				setSaving(false);
 			}
 		},
-		[cacheKey],
+		[cacheKey, openGeneratedPdf, openPreviewWindow],
 	);
 
 	const deleteCurriculum = useCallback(async () => {
