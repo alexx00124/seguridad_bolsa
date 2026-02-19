@@ -47,6 +47,36 @@ const splitBlocks = (value) => {
 		.filter((lines) => lines.length > 0);
 };
 
+const EXPERIENCE_HEADER_PATTERN = /\b(19|20)\d{2}\b|\b(periodo|empresa|cargo|puesto|rol)\b/i;
+const EXPERIENCE_SECTION_LABEL =
+	/^(funciones|responsabilidades|logros|actividades)\s*:?\s*$/i;
+
+const splitExperienceBlocks = (value) => {
+	const blocks = splitBlocks(value);
+	if (blocks.length <= 1) {
+		return blocks;
+	}
+	const merged = [];
+	for (const block of blocks) {
+		if (!merged.length) {
+			merged.push(block);
+			continue;
+		}
+		const blockHasHeader = block.some((line) => EXPERIENCE_HEADER_PATTERN.test(line));
+		const previous = merged[merged.length - 1];
+		const previousHasHeader = previous.some((line) => EXPERIENCE_HEADER_PATTERN.test(line));
+		if (!blockHasHeader && previousHasHeader) {
+			previous.push(...block);
+		} else {
+			merged.push(block);
+		}
+	}
+	return merged;
+};
+
+const cleanExperienceLines = (lines) =>
+	lines.filter((line) => !EXPERIENCE_SECTION_LABEL.test(line));
+
 const splitList = (value) => {
 	const text = safeText(value);
 	if (!text) {
@@ -62,6 +92,42 @@ const normalizeBullets = (items) =>
 	items
 		.map((item) => item.replace(/^[-*•]+\s*/, "").trim())
 		.filter(Boolean);
+
+const toReferenceLine = (value) => {
+	if (!value) {
+		return null;
+	}
+	if (typeof value === "string") {
+		return safeText(value);
+	}
+	if (typeof value === "object") {
+		const nombre = [value.nombre, value.apellido]
+			.map((item) => safeText(item))
+			.filter(Boolean)
+			.join(" ")
+			.trim();
+		const telefono = safeText(value.telefono);
+		if (nombre && telefono) {
+			return `${nombre} · ${telefono}`;
+		}
+		return nombre || telefono || null;
+	}
+	return safeText(value);
+};
+
+const buildReferenceLines = (value) => {
+	if (!value) {
+		return [];
+	}
+	if (Array.isArray(value)) {
+		return value.map(toReferenceLine).filter(Boolean);
+	}
+	if (typeof value === "object") {
+		const line = toReferenceLine(value);
+		return line ? [line] : [];
+	}
+	return splitList(value);
+};
 
 const getContentWidth = (doc) => doc.page.width - RIGHT_CONTENT_PADDING - SIDEBAR_WIDTH - COLUMN_GAP;
 
@@ -150,12 +216,13 @@ const renderRightBullets = (doc, rightX, rightY, rightWidth, items) => {
 const renderWorkExperience = (doc, rightX, rightY, rightWidth, experienceText) => {
 	let currentY = renderRightTitle(doc, rightX, rightY, rightWidth, "Historial Laboral");
 	currentY = drawRightSeparator(doc, rightX, rightWidth, currentY);
-	const blocks = splitBlocks(experienceText);
+	const blocks = splitExperienceBlocks(experienceText);
 	if (!blocks.length) {
 		currentY = renderRightBullets(doc, rightX, currentY, rightWidth, []);
 		return currentY + 8;
 	}
-	for (const lines of blocks) {
+	for (const blockLines of blocks) {
+		const lines = cleanExperienceLines(blockLines);
 		const dateLine = lines.find((line) => line.length <= 40 && /\d{4}|presente|actual/i.test(line));
 		const remaining = lines.filter((line) => line !== dateLine);
 		const role = remaining[0] || "Experiencia";
@@ -274,23 +341,22 @@ export class PdfKitRenderer {
 		leftY = writeLeftSeparator(doc, leftContentX, leftY);
 		leftY = writeLeftTitle(doc, leftContentX, leftY, "Aptitudes");
 		leftY = renderLeftBullets(doc, leftContentX, leftY, splitList(cv?.habilidadesBlandas));
-		leftY = writeLeftSeparator(doc, leftContentX, leftY);
-		leftY = writeLeftTitle(doc, leftContentX, leftY, "Resumen Profesional");
-		const resumen = safeText(cv?.resumenProfesional) || "-";
-		doc.font("Helvetica").fontSize(BODY_SIZE).fillColor(SIDEBAR_TEXT);
-		leftY = writeLeft(doc, leftContentX, leftY, resumen, { align: "left" }) + 6;
+	leftY = writeLeftSeparator(doc, leftContentX, leftY);
+	leftY = writeLeftTitle(doc, leftContentX, leftY, "Resumen Profesional");
+	const resumen = safeText(cv?.resumenProfesional) || "-";
+	doc.font("Helvetica").fontSize(BODY_SIZE).fillColor(SIDEBAR_TEXT);
+	leftY = writeLeft(doc, leftContentX, leftY, resumen, { align: "left" }) + 6;
 
-		rightY = drawRightSeparator(doc, rightX, rightWidth, rightY);
-		rightY = renderRightTitle(doc, rightX, rightY, rightWidth, "Idiomas");
-		rightY = renderRightBullets(
-			doc,
-			rightX,
-			rightY,
-			rightWidth,
-			splitList(cv?.idiomas || cv?.languages),
-		);
+	leftY = writeLeftSeparator(doc, leftContentX, leftY);
+	leftY = writeLeftTitle(doc, leftContentX, leftY, "Referencias");
+	leftY = renderLeftBullets(
+		doc,
+		leftContentX,
+		leftY,
+		buildReferenceLines(cv?.referenciasLaborales),
+	) + 4;
 
-		rightY = drawRightSeparator(doc, rightX, rightWidth, rightY);
+	rightY = drawRightSeparator(doc, rightX, rightWidth, rightY);
 		rightY = renderRightTitle(
 			doc,
 			rightX,
@@ -343,10 +409,11 @@ export class PdfKitRenderer {
 					for (const line of rest) {
 						rightY = writeRight(doc, rightX, rightY, rightWidth, line) + 2;
 					}
-				}
-				rightY += 6;
 			}
+			rightY += 6;
 		}
+	}
+
 
 		doc.end();
 		await done;
