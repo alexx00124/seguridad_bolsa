@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 
 const SESSION_TTL_DAYS = 7;
 const BCRYPT_ROUNDS = 12;
+const MAX_FAILED_ATTEMPTS = 5;
 
 export class AuthService {
 	constructor(authRepository, sessionRepository) {
@@ -51,9 +52,41 @@ export class AuthService {
 			return { error: "INVALID_CREDENTIALS" };
 		}
 
+		if (this.authRepository.isLocked(user)) {
+			const minutesRemaining = Math.ceil(
+				(user.bloqueadoHasta - new Date()) / 1000 / 60
+			);
+			return {
+				error: "ACCOUNT_LOCKED",
+				details: {
+					minutesRemaining,
+					blockedUntil: user.bloqueadoHasta.toISOString(),
+				},
+			};
+		}
+
 		const match = await bcrypt.compare(password, user.contraseniaIncritada);
 		if (!match) {
-			return { error: "INVALID_CREDENTIALS" };
+			const updated = await this.authRepository.incrementFailedAttempts(user.id);
+			if (this.authRepository.isLocked(updated)) {
+				return {
+					error: "ACCOUNT_LOCKED",
+					details: {
+						minutesRemaining: 15,
+						blockedUntil: updated.bloqueadoHasta.toISOString(),
+					},
+				};
+			}
+			return {
+				error: "INVALID_CREDENTIALS",
+				details: {
+					attemptsRemaining: MAX_FAILED_ATTEMPTS - updated.intentosFallidos,
+				},
+			};
+		}
+
+		if (user.intentosFallidos > 0) {
+			await this.authRepository.resetFailedAttempts(user.id);
 		}
 
 		const session = await this.createSession(user.id);

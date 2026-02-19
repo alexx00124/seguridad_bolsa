@@ -41,7 +41,7 @@ export const buildAuthController = (authService) => {
 		}
 		const result = await authService.login(req.body);
 		if (result.error) {
-			const error = buildError(result.error);
+			const error = buildError(result.error, result.details);
 			return res.status(error.httpStatus).json({ error });
 		}
 		return res.status(200).json({

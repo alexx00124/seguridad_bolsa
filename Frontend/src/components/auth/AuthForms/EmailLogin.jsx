@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContextt";
 import { ROUTES } from "../../../utils/constants";
@@ -11,8 +11,30 @@ export const EmailLogin = () => {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
+	const [lockout, setLockout] = useState(null);
 	const { loginWithEmail } = useAuth();
 	const navigate = useNavigate();
+
+	const clearLockout = useCallback(() => setLockout(null), []);
+
+	useEffect(() => {
+		if (!lockout?.blockedUntil) return;
+
+		const interval = setInterval(() => {
+			const remaining = Math.ceil(
+				(new Date(lockout.blockedUntil) - Date.now()) / 1000,
+			);
+			if (remaining <= 0) {
+				clearLockout();
+				setError("");
+				clearInterval(interval);
+			} else {
+				setLockout((prev) => ({ ...prev, secondsRemaining: remaining }));
+			}
+		}, 1000);
+
+		return () => clearInterval(interval);
+	}, [lockout?.blockedUntil, clearLockout]);
 	const handleChange = (e) => {
 		const { name, value } = e.target;
 		setFormData((prev) => ({
@@ -31,8 +53,26 @@ export const EmailLogin = () => {
 			});
 			navigate("/dashboard");
 		} catch (error) {
-			if (error.response?.status === 401) {
-				setError("Email o contraseña incorrectos.");
+			if (error.response?.status === 423) {
+				const details = error.response.data?.error?.details;
+				const blockedUntil = details?.blockedUntil;
+				const secondsRemaining = blockedUntil
+					? Math.ceil((new Date(blockedUntil) - Date.now()) / 1000)
+					: details?.minutesRemaining * 60;
+				setLockout({ blockedUntil, secondsRemaining });
+				setError(
+					"Cuenta bloqueada temporalmente por múltiples intentos fallidos.",
+				);
+			} else if (error.response?.status === 401) {
+				const attemptsRemaining =
+					error.response.data?.error?.details?.attemptsRemaining;
+				if (attemptsRemaining != null && attemptsRemaining <= 2) {
+					setError(
+						`Email o contraseña incorrectos. Te quedan ${attemptsRemaining} intento(s) antes del bloqueo.`,
+					);
+				} else {
+					setError("Email o contraseña incorrectos.");
+				}
 			} else if (error.response?.status === 403) {
 				setError("Verificación de seguridad fallida.");
 			} else {
@@ -142,7 +182,7 @@ export const EmailLogin = () => {
 
 			<button
 				type="submit"
-				disabled={loading}
+				disabled={loading || !!lockout}
 				className="w-[85%] mb-3 flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
 			>
 				{loading ? (
@@ -158,6 +198,12 @@ export const EmailLogin = () => {
 			{error && (
 				<div className="text-sm text-red-600 text-center bg-red-50 p-3 rounded-md border border-red-200">
 					{error}
+					{lockout?.secondsRemaining > 0 && (
+						<p className="mt-1 font-medium">
+							Intenta de nuevo en {Math.floor(lockout.secondsRemaining / 60)}:
+							{String(lockout.secondsRemaining % 60).padStart(2, "0")}
+						</p>
+					)}
 				</div>
 			)}
 		</form>

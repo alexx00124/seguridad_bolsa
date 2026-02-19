@@ -43,6 +43,10 @@ model Autenticacion {
 	segundoApellido    String?            @map("segundo_apellido")
 	subtipoEstudiante  SubtipoEstudiante? @map("subtipo_estudiante")
 
+	intentosFallidos     Int       @default(0) @map("intentos_fallidos")
+	bloqueadoHasta       DateTime? @map("bloqueado_hasta")
+	ultimoIntentoFallido DateTime? @map("ultimo_intento_fallido")
+
 	hojaDeVida         HojaDeVida[]
 	analisis           AnalisisCoincidencia[]
 	recomendaciones    Recomendacion[]
