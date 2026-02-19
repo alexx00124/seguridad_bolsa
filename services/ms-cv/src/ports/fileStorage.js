@@ -7,6 +7,10 @@ export class FileStorage {
 		throw new Error("Not implemented");
 	}
 
+	async getCvPdfContent(_key) {
+		throw new Error("Not implemented");
+	}
+
 	async deleteCvPdf(_key) {
 		throw new Error("Not implemented");
 	}
@@ -32,6 +36,10 @@ export class FileStorage {
 	}
 
 	async getProfileImageUrl(_key) {
+		throw new Error("Not implemented");
+	}
+
+	async getProfileImageContent(_key) {
 		throw new Error("Not implemented");
 	}
 
