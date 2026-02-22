@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContextt.jsx";
 import { ROUTES } from "../../../utils/constants.js";
 import { useTheme } from "../../../hooks/useTheme.jsx";
 
-export const Logout = ({ isCollapsed = false }) => {
+export const Logout = ({ isCollapsed = false, buttonClassName = "" }) => {
 	const [loading, setLoading] = useState(false);
 	const { logout, user } = useAuth();
 	const navigate = useNavigate();
@@ -24,7 +24,9 @@ export const Logout = ({ isCollapsed = false }) => {
 					`bolsa_empleo_curriculum_${userId}`,
 				];
 				try {
-					keys.forEach((k) => sessionStorage.removeItem(k));
+					keys.forEach((k) => {
+						sessionStorage.removeItem(k);
+					});
 				} catch {}
 			} else {
 				// Si no hay ID, limpiar por seguridad posibles claves conocidas
@@ -41,7 +43,7 @@ export const Logout = ({ isCollapsed = false }) => {
 				} catch {}
 			}
 			navigate(ROUTES.HOME);
-		} catch (error) {
+		} catch (_error) {
 		} finally {
 			setLoading(false);
 		}
@@ -49,12 +51,14 @@ export const Logout = ({ isCollapsed = false }) => {
 
 	return (
 		<button
+			type="button"
 			onClick={handleLogout}
 			disabled={loading}
-			className={`${isCollapsed ? "p-2" : "w-full flex items-center justify-center p-3"} rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${themeClasses.button}`}
+			className={`${isCollapsed ? "p-2" : "w-full flex items-center justify-center p-3"} rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${buttonClassName || themeClasses.button}`}
 			title={isCollapsed ? "Cerrar Sesión" : undefined}
 		>
 			<svg
+				aria-hidden="true"
 				className={`w-5 h-5 ${isCollapsed ? "" : "mr-2"} ${loading ? "animate-spin" : ""}`}
 				fill="none"
 				stroke="currentColor"
