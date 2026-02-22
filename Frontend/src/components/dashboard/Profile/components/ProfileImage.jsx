@@ -233,13 +233,23 @@ const ProfileImage = ({ size = 200 }) => {
 	return (
 		<>
 			<div
-				className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden`}
+				className={`${
+					isDark
+						? `bg-gray-800 rounded-xl shadow-lg border ${theme.border} overflow-hidden`
+						: "bg-white rounded-xl shadow-md border border-blue-100 overflow-hidden"
+				}`}
 			>
 				<div
-					className={`${isDark ? "bg-gray-800" : "bg-gray-100"} px-6 py-4 border-b ${theme.border}`}
+					className={`${
+						isDark
+							? `bg-gray-800 border-b ${theme.border}`
+							: "bg-blue-950 border-b border-blue-900"
+					} px-6 py-4`}
 				>
 					<h2
-						className={`text-xl font-semibold ${theme.text} flex items-center`}
+						className={`text-xl font-semibold ${
+							isDark ? theme.text : "text-white"
+						} flex items-center`}
 					>
 						<svg
 							aria-hidden="true"
@@ -364,7 +374,11 @@ const ProfileImage = ({ size = 200 }) => {
 								type="button"
 								onClick={triggerFileInput}
 								disabled={uploading}
-								className={`w-full px-4 py-2 ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-slate-700 text-white hover:bg-slate-800"} font-medium rounded-lg disabled:opacity-50 flex items-center justify-center transition-colors duration-200`}
+								className={`w-full px-4 py-2 ${
+									isDark
+										? "bg-gray-700 text-gray-100 hover:bg-gray-600"
+										: "bg-yellow-400 text-slate-900 hover:bg-yellow-300"
+								} font-medium rounded-lg disabled:opacity-50 flex items-center justify-center transition-colors duration-200`}
 							>
 								{uploading ? (
 									<>
@@ -398,7 +412,11 @@ const ProfileImage = ({ size = 200 }) => {
 									type="button"
 									onClick={handleDelete}
 									disabled={uploading}
-									className={`w-full px-4 py-2 ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-stone-600 text-white hover:bg-stone-700"} font-medium rounded-lg disabled:opacity-50 flex items-center justify-center transition-colors duration-200`}
+									className={`w-full px-4 py-2 ${
+										isDark
+											? "bg-gray-700 text-gray-100 hover:bg-gray-600"
+											: "bg-red-600 text-white hover:bg-red-700"
+									} font-medium rounded-lg disabled:opacity-50 flex items-center justify-center transition-colors duration-200`}
 								>
 									<svg
 										aria-hidden="true"
