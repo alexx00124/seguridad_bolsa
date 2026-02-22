@@ -132,6 +132,12 @@ export const CurriculumSection = () => {
 	} = useGeneratedCurriculumPdf();
 	const { getThemeClasses, isDark } = useTheme();
 	const theme = getThemeClasses();
+	const lightBluePanel = "border border-blue-100 bg-white rounded-lg p-4";
+	const lightPrimaryButton =
+		"bg-yellow-400 text-slate-900 hover:bg-yellow-300 disabled:opacity-50";
+	const lightSecondaryButton =
+		"bg-blue-950 text-white hover:bg-blue-900 border border-blue-900";
+	const lightDangerButton = "bg-red-600 text-white hover:bg-red-700";
 
 	const [isDeleting, setIsDeleting] = useState(false);
 
@@ -168,7 +174,9 @@ export const CurriculumSection = () => {
 	return (
 		<div className="space-y-6">
 			<div
-				className={`border ${theme.border} ${isDark ? "bg-gray-800" : "bg-gray-50"} rounded-lg p-4`}
+				className={`border ${isDark ? theme.border : "border-blue-100"} ${
+					isDark ? "bg-gray-800" : "bg-white"
+				} rounded-lg p-4`}
 			>
 				<div className="flex items-center justify-between gap-3">
 					<div>
@@ -183,7 +191,11 @@ export const CurriculumSection = () => {
 						type="button"
 						onClick={generatePdf}
 						disabled={generating || generatedLoading}
-						className={`px-3 py-2 text-xs font-medium rounded-md transition-colors ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-gray-800 text-white hover:bg-gray-900"} disabled:opacity-50`}
+						className={`px-3 py-2 text-xs font-medium rounded-md transition-colors ${
+							isDark
+								? "bg-gray-700 text-gray-100 hover:bg-gray-600"
+								: lightPrimaryButton
+						} disabled:opacity-50`}
 					>
 						{generating
 							? "Generando..."
@@ -208,14 +220,22 @@ export const CurriculumSection = () => {
 								href={generatedPdfDataUrl || generatedPdfUrl}
 								target="_blank"
 								rel="noopener noreferrer"
-								className={`inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-md ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-white text-gray-800 border border-gray-300 hover:bg-gray-100"}`}
+								className={`inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-md ${
+									isDark
+										? "bg-gray-700 text-gray-100 hover:bg-gray-600"
+										: lightSecondaryButton
+								}`}
 							>
 								Ver PDF generado
 							</a>
 							<a
 								href={generatedPdfDataUrl || generatedPdfUrl}
 								download
-								className={`inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-md ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-white text-gray-800 border border-gray-300 hover:bg-gray-100"}`}
+								className={`inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-md ${
+									isDark
+										? "bg-gray-700 text-gray-100 hover:bg-gray-600"
+										: lightSecondaryButton
+								}`}
 							>
 								Descargar
 							</a>
@@ -265,7 +285,11 @@ export const CurriculumSection = () => {
 			{curriculumUrl ? (
 				<div className="space-y-4">
 					<div
-						className={`border ${theme.border} ${isDark ? "bg-gray-800" : "bg-gray-50"} rounded-lg p-4`}
+						className={`${
+							isDark
+								? `border ${theme.border} bg-gray-800 rounded-lg p-4`
+								: lightBluePanel
+						}`}
 					>
 						<div className="flex flex-col gap-4">
 							<div className="flex items-center space-x-3">
@@ -299,7 +323,11 @@ export const CurriculumSection = () => {
 							</div>
 							<div className="flex flex-col xs:flex-row gap-2">
 								<label
-									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600 focus:ring-gray-600" : "bg-gray-800 text-white hover:bg-gray-900 focus:ring-gray-400"}`}
+									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${
+										isDark
+											? "bg-gray-700 text-gray-100 hover:bg-gray-600 focus:ring-gray-600"
+											: "bg-yellow-400 text-slate-900 hover:bg-yellow-300 focus:ring-yellow-300"
+									}`}
 								>
 									{uploading ? "Actualizando..." : "Actualizar"}
 									<input
@@ -313,7 +341,11 @@ export const CurriculumSection = () => {
 								<button
 									type="button"
 									onClick={handleDeleteCurriculum}
-									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${isDark ? "bg-red-600 text-white hover:bg-red-500 focus:ring-red-500" : "bg-red-600 text-white hover:bg-red-700 focus:ring-red-500"}`}
+									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${
+										isDark
+											? "bg-red-600 text-white hover:bg-red-500 focus:ring-red-500"
+											: `${lightDangerButton} focus:ring-red-500`
+									}`}
 									disabled={isOperationInProgress}
 								>
 									{isDeleting ? "Eliminando..." : "Eliminar"}
@@ -377,14 +409,22 @@ export const CurriculumSection = () => {
 												href={curriculumUrl}
 												target="_blank"
 												rel="noopener noreferrer"
-												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md transition-colors ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-gray-800 text-white hover:bg-gray-900"}`}
+												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md transition-colors ${
+													isDark
+														? "bg-gray-700 text-gray-100 hover:bg-gray-600"
+														: lightSecondaryButton
+												}`}
 											>
 												Abrir documento
 											</a>
 											<a
 												href={curriculumUrl}
 												download
-												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md transition-colors ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-gray-800 text-white hover:bg-gray-900"}`}
+												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md transition-colors ${
+													isDark
+														? "bg-gray-700 text-gray-100 hover:bg-gray-600"
+														: lightSecondaryButton
+												}`}
 											>
 												Descargar
 											</a>
@@ -426,7 +466,13 @@ export const CurriculumSection = () => {
 						</p>
 						<div className="mt-6">
 							<label
-								className={`inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm ${isDark ? "text-gray-100 bg-gray-700 hover:bg-gray-600" : "text-white bg-gray-800 hover:bg-gray-900"} focus:outline-none focus:ring-2 focus:ring-offset-2 ${isDark ? "focus:ring-gray-600" : "focus:ring-gray-400"} disabled:opacity-50 cursor-pointer`}
+								className={`inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm ${
+									isDark
+										? "text-gray-100 bg-gray-700 hover:bg-gray-600"
+										: "text-slate-900 bg-yellow-400 hover:bg-yellow-300"
+								} focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+									isDark ? "focus:ring-gray-600" : "focus:ring-yellow-300"
+								} disabled:opacity-50 cursor-pointer`}
 							>
 								{uploading ? (
 									<>
