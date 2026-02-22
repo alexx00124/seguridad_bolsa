@@ -11,7 +11,7 @@ const ThemeContext = createContext({
 		textMuted: "text-gray-500",
 		border: "border-gray-200",
 		hover: "hover:bg-gray-100 hover:text-gray-800",
-		active: "bg-blue-50 text-blue-600",
+		active: "bg-blue-950 text-white",
 		button:
 			"bg-white text-gray-800 hover:bg-gray-50 hover:text-gray-900 border-gray-300",
 	}),
@@ -99,7 +99,7 @@ export const ThemeProvider = ({ children }) => {
 			active:
 				theme === "dark"
 					? "bg-gray-800 text-blue-400"
-					: "bg-blue-50 text-blue-600",
+					: "bg-blue-950 text-white",
 
 			// Botones
 			button:
