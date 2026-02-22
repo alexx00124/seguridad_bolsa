@@ -9,6 +9,15 @@ export const Profile = () => {
 	const { profile, error, updateProfile, refreshProfile } = useProfile();
 	const { getThemeClasses, isDark } = useTheme();
 	const theme = getThemeClasses();
+	const sectionCardClass = isDark
+		? `bg-gray-800 rounded-xl shadow-lg border ${theme.border} overflow-hidden`
+		: "bg-white rounded-xl shadow-md border border-blue-100 overflow-hidden";
+	const sectionHeaderClass = isDark
+		? `bg-gray-800 px-6 py-4 border-b ${theme.border}`
+		: "bg-blue-950 px-6 py-4 border-b border-blue-900";
+	const sectionTitleClass = `text-xl font-semibold flex items-center ${
+		isDark ? theme.text : "text-white"
+	}`;
 
 	if (error) {
 		return (
@@ -21,6 +30,7 @@ export const Profile = () => {
 					<div className="flex items-center mb-6">
 						<div className="flex-shrink-0 rounded-full p-3">
 							<svg
+								aria-hidden="true"
 								className={`h-8 w-8 ${isDark ? "text-gray-300" : "text-gray-700"}`}
 								viewBox="0 0 20 20"
 								fill="currentColor"
@@ -40,6 +50,7 @@ export const Profile = () => {
 					</div>
 					<p className={`${theme.textSecondary} mb-6`}>{error}</p>
 					<button
+						type="button"
 						onClick={refreshProfile}
 						className={`w-full ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-gray-800 text-white hover:bg-gray-900"} font-semibold py-3 px-6 rounded-lg transition-colors duration-200`}
 					>
@@ -51,7 +62,7 @@ export const Profile = () => {
 	}
 
 	return (
-		<div className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-gray-50"}`}>
+		<div className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-slate-100"}`}>
 			{/* Contenido principal */}
 			<div className="w-full px-6 lg:px-10 py-8">
 				<div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
@@ -61,16 +72,11 @@ export const Profile = () => {
 							<ProfileImage />
 
 							{/* Hoja de Vida */}
-							<div
-								className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden`}
-							>
-								<div
-									className={`${isDark ? "bg-gray-800" : "bg-gray-100"} px-6 py-4 border-b ${theme.border}`}
-								>
-									<h2
-										className={`text-xl font-semibold ${theme.text} flex items-center`}
-									>
+							<div className={sectionCardClass}>
+								<div className={sectionHeaderClass}>
+									<h2 className={sectionTitleClass}>
 										<svg
+											aria-hidden="true"
 											className="w-6 h-6 mr-2"
 											fill="none"
 											stroke="currentColor"
@@ -97,16 +103,11 @@ export const Profile = () => {
 					<div className="xl:col-span-9">
 						<div className="space-y-8">
 							{/* Información Personal */}
-							<div
-								className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden`}
-							>
-								<div
-									className={`${isDark ? "bg-gray-800" : "bg-gray-100"} px-6 py-4 border-b ${theme.border}`}
-								>
-									<h2
-										className={`text-xl font-semibold ${theme.text} flex items-center`}
-									>
+							<div className={sectionCardClass}>
+								<div className={sectionHeaderClass}>
+									<h2 className={sectionTitleClass}>
 										<svg
+											aria-hidden="true"
 											className="w-6 h-6 mr-2"
 											fill="none"
 											stroke="currentColor"
@@ -132,16 +133,11 @@ export const Profile = () => {
 							</div>
 
 							{/* Curriculum Escrito */}
-							<div
-								className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden`}
-							>
-								<div
-									className={`${isDark ? "bg-gray-800" : "bg-gray-100"} px-6 py-4 border-b ${theme.border}`}
-								>
-									<h2
-										className={`text-xl font-semibold ${theme.text} flex items-center`}
-									>
+							<div className={sectionCardClass}>
+								<div className={sectionHeaderClass}>
+									<h2 className={sectionTitleClass}>
 										<svg
+											aria-hidden="true"
 											className="w-6 h-6 mr-2"
 											fill="none"
 											stroke="currentColor"
