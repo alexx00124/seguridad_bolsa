@@ -175,7 +175,7 @@ export const CurriculumTextSection = () => {
 			if (field === "numeroDocumento") {
 				msg = "Debe tener al menos 6 dígitos.";
 			} else if (field === "professionalProfile") {
-				msg = "Debe tener al menos 50 caracteres.";
+				msg = "Debe tener al menos 50 palabras.";
 			} else if (field === "experiences" || field === "projects") {
 				msg = "Debe tener al menos 20 caracteres.";
 			} else if (field === "referenciaTelefono") {
@@ -190,7 +190,7 @@ export const CurriculumTextSection = () => {
 				field === "softSkills" ||
 				field === "educations"
 			) {
-				msg = "Debe tener al menos 10 caracteres.";
+				msg = "Debe tener al menos 10 palabras.";
 			} else if (field === "fullName") {
 				msg = "Debe tener al menos 5 caracteres.";
 			} else {
@@ -851,7 +851,7 @@ export const CurriculumTextSection = () => {
 							className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
 								isDark
 									? "text-blue-100 bg-blue-700 hover:bg-blue-600"
-									: "text-white bg-blue-600 hover:bg-blue-700"
+									: "text-slate-900 bg-yellow-400 hover:bg-yellow-300"
 							} disabled:opacity-50 flex items-center`}
 							title="Refrescar información del currículum"
 						>
@@ -880,7 +880,7 @@ export const CurriculumTextSection = () => {
 								className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
 									isDark
 										? "text-purple-100 bg-purple-700 hover:bg-purple-600 disabled:bg-purple-800 disabled:text-purple-300"
-										: "text-white bg-purple-600 hover:bg-purple-700 disabled:bg-purple-300 disabled:text-purple-500"
+										: "text-slate-900 bg-yellow-300 hover:bg-yellow-200 disabled:bg-yellow-100 disabled:text-yellow-500"
 								} disabled:opacity-50 flex items-center`}
 							>
 								{isProcessingAI ? (
@@ -916,7 +916,7 @@ export const CurriculumTextSection = () => {
 							className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
 								isDark
 									? "text-gray-100 bg-gray-700 hover:bg-gray-600"
-									: "text-gray-800 bg-gray-200 hover:bg-gray-300"
+									: "text-white bg-blue-900 hover:bg-blue-800"
 							} flex items-center`}
 							disabled={isSubmitting}
 						>
