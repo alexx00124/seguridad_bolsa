@@ -19,6 +19,7 @@ export const AIActionsSection = ({
 }) => {
 	const { getThemeClasses, isDark } = useTheme();
 	const theme = getThemeClasses();
+	const lightPrimaryBlueButton = "text-white bg-blue-950 hover:bg-blue-900";
 
 	return (
 		<>
@@ -36,7 +37,7 @@ export const AIActionsSection = ({
 							className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
 								isDark
 									? "text-blue-100 bg-blue-700 hover:bg-blue-600"
-									: "text-white bg-blue-600 hover:bg-blue-700"
+									: lightPrimaryBlueButton
 							} disabled:opacity-50 flex items-center`}
 							title="Refrescar información del currículum"
 						>
@@ -101,7 +102,7 @@ export const AIActionsSection = ({
 							className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
 								isDark
 									? "text-gray-100 bg-gray-700 hover:bg-gray-600"
-									: "text-gray-800 bg-gray-200 hover:bg-gray-300"
+									: lightPrimaryBlueButton
 							} flex items-center`}
 							disabled={isSubmitting}
 						>
@@ -135,7 +136,11 @@ export const AIActionsSection = ({
 						type="button"
 						onClick={handleSaveDraft}
 						disabled={isSubmitting || saving}
-						className={`px-4 sm:px-6 py-3 text-sm font-medium ${isDark ? "text-gray-100 bg-gray-700 hover:bg-gray-600" : "text-white bg-gray-800 hover:bg-gray-900"} rounded-lg disabled:opacity-50 flex items-center transition-colors duration-200`}
+						className={`px-4 sm:px-6 py-3 text-sm font-medium ${
+							isDark
+								? "text-gray-100 bg-gray-700 hover:bg-gray-600"
+								: lightPrimaryBlueButton
+						} rounded-lg disabled:opacity-50 flex items-center transition-colors duration-200`}
 					>
 						{(isSubmitting || saving) && (
 							<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
