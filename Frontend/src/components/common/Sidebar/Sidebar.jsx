@@ -1,6 +1,4 @@
-import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { useAuth } from "../../../context/AuthContextt.jsx";
 import { useTheme } from "../../../hooks/useTheme.jsx";
 import { Logout } from "../../auth/Logout/Logout.jsx";
 
@@ -10,6 +8,7 @@ const menuItems = [
 		path: "/dashboard/profile",
 		icon: (
 			<svg
+				aria-hidden="true"
 				className="w-5 h-5"
 				fill="none"
 				stroke="currentColor"
@@ -29,6 +28,7 @@ const menuItems = [
 		path: "/dashboard/jobs",
 		icon: (
 			<svg
+				aria-hidden="true"
 				className="w-5 h-5"
 				fill="none"
 				stroke="currentColor"
@@ -48,6 +48,7 @@ const menuItems = [
 		path: "/dashboard/ai",
 		icon: (
 			<svg
+				aria-hidden="true"
 				className="w-5 h-5"
 				fill="none"
 				stroke="currentColor"
@@ -66,30 +67,46 @@ const menuItems = [
 
 export const Sidebar = () => {
 	const location = useLocation();
-	const { user } = useAuth();
-	const {
-		theme,
-		toggleTheme,
-		getThemeClasses,
-		isDark,
-		isCollapsed,
-		toggleSidebar,
-	} = useTheme();
+	const { toggleTheme, getThemeClasses, isDark, isCollapsed, toggleSidebar } =
+		useTheme();
 
 	// Obtener las clases del tema en cada render para que se actualicen dinámicamente
 	const themeClasses = getThemeClasses();
+	const sidebarShellClass = isDark
+		? "bg-gray-950 border-gray-800"
+		: "bg-blue-950 border-blue-900";
+	const sidebarToggleClass = isDark
+		? themeClasses.button
+		: "bg-white text-blue-950 hover:bg-slate-100 border border-blue-200";
+	const sidebarTitleClass = isDark ? themeClasses.text : "text-white";
+	const sidebarLogoClass = isDark ? "text-blue-500" : "text-yellow-300";
+	const inactiveItemClass = isDark
+		? `${themeClasses.textSecondary} ${themeClasses.hover}`
+		: "text-blue-100 hover:bg-blue-900 hover:text-white";
+	const activeItemClass = isDark
+		? themeClasses.active
+		: "bg-yellow-400 text-blue-950 font-semibold";
+	const sidebarDividerClass = isDark ? themeClasses.border : "border-blue-900";
+	const sidebarThemeButtonClass = isDark
+		? themeClasses.button
+		: "bg-yellow-400 text-blue-950 hover:bg-yellow-300 border border-yellow-300";
+	const sidebarLogoutButtonClass = isDark
+		? "bg-red-600 text-red-50 hover:bg-red-500 border border-red-500"
+		: "bg-red-500 text-white hover:bg-red-600 border border-red-400";
 
 	return (
 		<div
-			className={`${isCollapsed ? "w-16" : "w-64"} ${isDark ? "bg-gray-950 border-gray-800" : "bg-white border-gray-200"} border-r shadow-sm h-screen sticky top-0 flex flex-col transition-all duration-300 ease-in-out relative`}
+			className={`${isCollapsed ? "w-16" : "w-64"} ${sidebarShellClass} border-r shadow-sm h-screen sticky top-0 flex flex-col transition-all duration-300 ease-in-out relative`}
 		>
 			{/* Botón de toggle - reposicionado en el centro del borde derecho */}
 			<button
+				type="button"
 				onClick={toggleSidebar}
-				className={`absolute top-1/2 -right-3 transform -translate-y-1/2 z-10 p-2 rounded-full transition-colors shadow-lg ${themeClasses.button}`}
+				className={`absolute top-1/2 -right-3 transform -translate-y-1/2 z-10 p-2 rounded-full transition-colors shadow-lg ${sidebarToggleClass}`}
 				title={isCollapsed ? "Expandir sidebar" : "Contraer sidebar"}
 			>
 				<svg
+					aria-hidden="true"
 					className={`w-4 h-4 transform transition-transform duration-300 ${isCollapsed ? "rotate-180" : ""}`}
 					fill="none"
 					stroke="currentColor"
@@ -106,13 +123,14 @@ export const Sidebar = () => {
 
 			{/* Título del panel con animación */}
 			<div
-				className={`${themeClasses.border} transition-all duration-300 ${isCollapsed ? "opacity-0 -translate-x-2 h-0 overflow-hidden" : "opacity-100 translate-x-0 p-6"}`}
+				className={`${sidebarDividerClass} transition-all duration-300 ${isCollapsed ? "opacity-0 -translate-x-2 h-0 overflow-hidden" : "opacity-100 translate-x-0 p-6"}`}
 			>
 				<h2
-					className={`text-xl font-bold ${themeClasses.text} flex items-center`}
+					className={`text-xl font-bold ${sidebarTitleClass} flex items-center`}
 				>
 					<svg
-						className="w-6 h-6 mr-2 text-blue-600"
+						aria-hidden="true"
+						className={`w-6 h-6 mr-2 ${sidebarLogoClass}`}
 						fill="none"
 						stroke="currentColor"
 						viewBox="0 0 24 24"
@@ -138,9 +156,7 @@ export const Sidebar = () => {
 								<Link
 									to={item.path}
 									className={`flex items-center p-1 rounded-lg transition-colors ${
-										isActive
-											? themeClasses.active
-											: `${themeClasses.textSecondary} ${themeClasses.hover}`
+										isActive ? activeItemClass : inactiveItemClass
 									}`}
 									title={isCollapsed ? item.name : undefined}
 								>
@@ -160,16 +176,18 @@ export const Sidebar = () => {
 			</nav>
 
 			{/* Sección inferior con botón de tema y logout */}
-			<div className={`p-4 border-t ${themeClasses.border} mt-auto`}>
+			<div className={`p-4 border-t ${sidebarDividerClass} mt-auto`}>
 				{/* Botón de cambio de tema con texto animado */}
 				<div className="mb-3 flex justify-center">
 					<button
+						type="button"
 						onClick={toggleTheme}
-						className={`w-full flex items-center justify-center p-2 rounded-lg transition-colors ${themeClasses.button}`}
+						className={`w-full flex items-center justify-center p-2 rounded-lg transition-colors ${sidebarThemeButtonClass}`}
 						title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
 					>
 						{isDark ? (
 							<svg
+								aria-hidden="true"
 								className={`w-5 h-5 ${isCollapsed ? "" : "mr-2"}`}
 								fill="none"
 								stroke="currentColor"
@@ -184,6 +202,7 @@ export const Sidebar = () => {
 							</svg>
 						) : (
 							<svg
+								aria-hidden="true"
 								className={`w-5 h-5 ${isCollapsed ? "" : "mr-2"}`}
 								fill="none"
 								stroke="currentColor"
@@ -209,7 +228,10 @@ export const Sidebar = () => {
 				<div
 					className={`flex items-center ${isCollapsed ? "justify-center" : "justify-center"}`}
 				>
-					<Logout isCollapsed={isCollapsed} />
+					<Logout
+						isCollapsed={isCollapsed}
+						buttonClassName={sidebarLogoutButtonClass}
+					/>
 				</div>
 			</div>
 		</div>
