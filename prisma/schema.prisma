@@ -24,6 +24,11 @@ enum TipoDocumento {
 	PAS
 }
 
+enum ResultadoLogin {
+	EXITOSO
+	FALLIDO
+}
+
 enum ModalidadTrabajo {
 	PRESENCIAL
 	REMOTO
@@ -42,6 +47,8 @@ model Autenticacion {
 	primerApellido     String             @map("primer_apellido")
 	segundoApellido    String?            @map("segundo_apellido")
 	subtipoEstudiante  SubtipoEstudiante? @map("subtipo_estudiante")
+	creadoEn           DateTime           @default(now()) @map("creado_en")
+	aceptoTerminosEn   DateTime?          @map("acepto_terminos_en")
 
 	intentosFallidos     Int       @default(0) @map("intentos_fallidos")
 	bloqueadoHasta       DateTime? @map("bloqueado_hasta")
@@ -52,8 +59,26 @@ model Autenticacion {
 	recomendaciones    Recomendacion[]
 	sesiones           Sesion[]
 	tokensRecuperacion TokenRecuperacion[]
+	intentosLogin      IntentoLogin[]
 
 	@@map("autenticacion")
+}
+
+model IntentoLogin {
+	id         String         @id @default(uuid()) @db.Uuid
+	usuarioId  String?        @db.Uuid @map("usuario_id")
+	email      String
+	resultado  ResultadoLogin
+	ip         String?
+	userAgent  String?        @map("user_agent")
+	creadoEn   DateTime       @default(now()) @map("creado_en")
+
+	usuario    Autenticacion? @relation(fields: [usuarioId], references: [id])
+
+	@@index([usuarioId, creadoEn])
+	@@index([email, creadoEn])
+	@@index([creadoEn])
+	@@map("intentos_login")
 }
 
 model Sesion {
