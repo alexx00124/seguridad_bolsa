@@ -1,9 +1,9 @@
 import express from "express";
 import { buildCvController } from "./cvController.js";
 
-export const buildRoutes = (cvService, sessionRepository) => {
+export const buildRoutes = (cvService) => {
 	const router = express.Router();
-	const controller = buildCvController(cvService, sessionRepository);
+	const controller = buildCvController(cvService);
 
 	router.get("/cv/me", controller.getMyCv);
 	router.put("/cv", controller.createOrUpdate);

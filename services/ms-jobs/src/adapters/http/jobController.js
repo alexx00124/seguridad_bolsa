@@ -1,28 +1,30 @@
 import { buildError } from "../../domain/jobErrors.js";
 import { validateJobPayload, validateJobFilters } from "../../domain/jobValidation.js";
 
-const SESSION_PREFIX = "Session ";
+const getHeaderValue = (value) =>
+	Array.isArray(value) ? value[0] : value;
 
-const extractSessionId = (req) => {
-	const header = req.headers.authorization || "";
-	if (!header.startsWith(SESSION_PREFIX)) {
-		return null;
+const hasValidGatewaySecret = (req) => {
+	const requiredSecret = process.env.GATEWAY_AUTH_SECRET;
+	if (!requiredSecret) {
+		return true;
 	}
-	return header.slice(SESSION_PREFIX.length).trim();
+	const provided = getHeaderValue(req.headers["x-gateway-auth"]);
+	return provided === requiredSecret;
 };
 
-export const buildJobController = (jobService, sessionRepository) => {
-	const getSession = async (req) => {
-		const sessionId = extractSessionId(req);
-		if (!sessionId) {
-			return { error: buildError("SESSION_REQUIRED") };
-		}
-		const session = await sessionRepository.findBySessionId(sessionId);
-		if (!session || session.revocado || session.expiraEn < new Date()) {
-			return { error: buildError("SESSION_INVALID") };
-		}
-		return { session };
-	};
+const getUserIdFromHeaders = (req) => {
+	const userId = getHeaderValue(req.headers["x-user-id"]);
+	if (!userId) {
+		return { error: buildError("SESSION_REQUIRED") };
+	}
+	if (!hasValidGatewaySecret(req)) {
+		return { error: buildError("SESSION_INVALID") };
+	}
+	return { userId };
+};
+
+export const buildJobController = (jobService) => {
 
 	const list = async (req, res) => {
 		const filters = parseFilters(req.query);
@@ -53,7 +55,7 @@ export const buildJobController = (jobService, sessionRepository) => {
 	};
 
 	const create = async (req, res) => {
-		const auth = await getSession(req);
+		const auth = getUserIdFromHeaders(req);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -68,7 +70,7 @@ export const buildJobController = (jobService, sessionRepository) => {
 	};
 
 	const update = async (req, res) => {
-		const auth = await getSession(req);
+		const auth = getUserIdFromHeaders(req);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -88,7 +90,7 @@ export const buildJobController = (jobService, sessionRepository) => {
 	};
 
 	const remove = async (req, res) => {
-		const auth = await getSession(req);
+		const auth = getUserIdFromHeaders(req);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
