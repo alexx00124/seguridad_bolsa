@@ -55,6 +55,9 @@ export const validateRegisterPayload = (payload) => {
 	if (!payload?.primerApellido || !payload.primerApellido.trim()) {
 		details.primerApellido = "Primer apellido es requerido.";
 	}
+	if (payload?.aceptoTerminos !== true) {
+		details.aceptoTerminos = "Debes aceptar los terminos y condiciones.";
+	}
 
 	if (payload?.rol === "ESTUDIANTE") {
 		if (!payload?.subtipoEstudiante || !SUBTIPOS.has(payload.subtipoEstudiante)) {
@@ -83,6 +86,16 @@ export const validateResetPasswordPayload = (payload) => {
 	const passwordError = validatePassword(payload?.password);
 	if (passwordError) {
 		details.password = passwordError;
+	}
+	if (!payload?.confirmPassword) {
+		details.confirmPassword = "Confirmacion de contraseña requerida.";
+	}
+	if (
+		payload?.password &&
+		payload?.confirmPassword &&
+		payload.password !== payload.confirmPassword
+	) {
+		details.confirmPassword = "Las contraseñas no coinciden.";
 	}
 	return Object.keys(details).length ? details : null;
 };

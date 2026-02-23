@@ -30,4 +30,10 @@ export class PrismaTokenRepository {
 			},
 		});
 	}
+
+	async deleteByUsuarioId(usuarioId) {
+		return this.prisma.tokenRecuperacion.deleteMany({
+			where: { usuarioId },
+		});
+	}
 }

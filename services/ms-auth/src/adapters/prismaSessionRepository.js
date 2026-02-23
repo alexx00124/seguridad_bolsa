@@ -28,4 +28,11 @@ export class PrismaSessionRepository {
 			data: { ultimaActividad: new Date() },
 		});
 	}
+
+	async revokeByUsuarioId(usuarioId) {
+		return this.prisma.sesion.updateMany({
+			where: { usuarioId, revocado: false },
+			data: { revocado: true },
+		});
+	}
 }

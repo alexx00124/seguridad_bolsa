@@ -16,6 +16,19 @@ const extractSessionId = (req) => {
 	return header.slice(SESSION_PREFIX.length).trim();
 };
 
+const getClientIp = (req) => {
+	const forwarded = req.headers["x-forwarded-for"];
+	if (typeof forwarded === "string" && forwarded.trim()) {
+		return forwarded.split(",")[0].trim();
+	}
+	return req.ip;
+};
+
+const getUserAgent = (req) =>
+	(typeof req.headers["user-agent"] === "string"
+		? req.headers["user-agent"]
+		: null);
+
 export const buildAuthController = (authService) => {
 	const register = async (req, res) => {
 		const payload = req.body;
@@ -41,7 +54,11 @@ export const buildAuthController = (authService) => {
 			const error = buildError("INVALID_PAYLOAD", validation);
 			return res.status(error.httpStatus).json({ error });
 		}
-		const result = await authService.login(req.body);
+		const result = await authService.login({
+			...req.body,
+			ip: getClientIp(req),
+			userAgent: getUserAgent(req),
+		});
 		if (result.error) {
 			const error = buildError(result.error, result.details);
 			return res.status(error.httpStatus).json({ error });
@@ -118,7 +135,30 @@ export const buildAuthController = (authService) => {
 		return res.status(200).json({ ok: true, expiraEn: result.expiraEn });
 	};
 
-	return { register, login, logout, me, forgotPassword, resetPassword, keepAlive };
+	const introspect = async (req, res) => {
+		const sessionId = extractSessionId(req);
+		if (!sessionId) {
+			const error = buildError("SESSION_REQUIRED");
+			return res.status(error.httpStatus).json({ error });
+		}
+		const result = await authService.introspect(sessionId);
+		if (result.error) {
+			const error = buildError(result.error);
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(200).json({ user: sanitizeUser(result.user) });
+	};
+
+	return {
+		register,
+		login,
+		logout,
+		me,
+		forgotPassword,
+		resetPassword,
+		keepAlive,
+		introspect,
+	};
 };
 
 const sanitizeUser = (user) => ({

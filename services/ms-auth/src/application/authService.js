@@ -1,18 +1,34 @@
 import bcrypt from "bcrypt";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 
-const SESSION_TTL_DAYS = 7;
-const BCRYPT_ROUNDS = 12;
-const MAX_FAILED_ATTEMPTS = 5;
-const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
-const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
+const envInt = (name, fallback) => {
+	const value = Number.parseInt(process.env[name], 10);
+	return Number.isFinite(value) ? value : fallback;
+};
+
+const SESSION_TTL_DAYS = envInt("AUTH_SESSION_TTL_DAYS", 7);
+const BCRYPT_ROUNDS = envInt("AUTH_BCRYPT_ROUNDS", 12);
+const MAX_FAILED_ATTEMPTS = envInt("AUTH_MAX_FAILED_ATTEMPTS", 5);
+const LOCKOUT_MINUTES = envInt("AUTH_LOCKOUT_MINUTES", 15);
+const RESET_TOKEN_TTL_MS = envInt("AUTH_RESET_TOKEN_TTL_MS", 60 * 60 * 1000);
+const INACTIVITY_TIMEOUT_MS = envInt(
+	"AUTH_INACTIVITY_TIMEOUT_MS",
+	30 * 60 * 1000,
+);
 
 export class AuthService {
-	constructor(authRepository, sessionRepository, tokenRepository, emailService) {
+	constructor(
+		authRepository,
+		sessionRepository,
+		tokenRepository,
+		emailService,
+		loginAuditRepository = null,
+	) {
 		this.authRepository = authRepository;
 		this.sessionRepository = sessionRepository;
 		this.tokenRepository = tokenRepository;
 		this.emailService = emailService;
+		this.loginAuditRepository = loginAuditRepository;
 	}
 
 	async register(payload) {
@@ -35,6 +51,7 @@ export class AuthService {
 			primerApellido: payload.primerApellido?.trim(),
 			segundoApellido: payload.segundoApellido?.trim() || null,
 			subtipoEstudiante: payload.subtipoEstudiante ?? null,
+			aceptoTerminosEn: payload.aceptoTerminos ? new Date() : null,
 		});
 
 		const session = await this.createSession(user.id);
@@ -50,9 +67,16 @@ export class AuthService {
 		return { error: "INTERNAL_ERROR" };
 	}
 }
-	async login({ email, password }) {
+	async login({ email, password, ip, userAgent }) {
 		const user = await this.authRepository.findByEmail(email);
 		if (!user) {
+			await this.recordLoginAttempt({
+				usuarioId: null,
+				email,
+				resultado: "FALLIDO",
+				ip,
+				userAgent,
+			});
 			return { error: "INVALID_CREDENTIALS" };
 		}
 
@@ -60,6 +84,13 @@ export class AuthService {
 			const minutesRemaining = Math.ceil(
 				(user.bloqueadoHasta - new Date()) / 1000 / 60
 			);
+			await this.recordLoginAttempt({
+				usuarioId: user.id,
+				email,
+				resultado: "FALLIDO",
+				ip,
+				userAgent,
+			});
 			return {
 				error: "ACCOUNT_LOCKED",
 				details: {
@@ -73,18 +104,38 @@ export class AuthService {
 		if (!match) {
 			const updated = await this.authRepository.incrementFailedAttempts(user.id);
 			if (this.authRepository.isLocked(updated)) {
+				const minutesRemaining = updated.bloqueadoHasta
+					? Math.ceil((updated.bloqueadoHasta - new Date()) / 1000 / 60)
+					: LOCKOUT_MINUTES;
+				await this.recordLoginAttempt({
+					usuarioId: user.id,
+					email,
+					resultado: "FALLIDO",
+					ip,
+					userAgent,
+				});
 				return {
 					error: "ACCOUNT_LOCKED",
 					details: {
-						minutesRemaining: 15,
-						blockedUntil: updated.bloqueadoHasta.toISOString(),
+						minutesRemaining,
+						blockedUntil: updated.bloqueadoHasta?.toISOString(),
 					},
 				};
 			}
+			await this.recordLoginAttempt({
+				usuarioId: user.id,
+				email,
+				resultado: "FALLIDO",
+				ip,
+				userAgent,
+			});
 			return {
 				error: "INVALID_CREDENTIALS",
 				details: {
-					attemptsRemaining: MAX_FAILED_ATTEMPTS - updated.intentosFallidos,
+					attemptsRemaining: Math.max(
+						MAX_FAILED_ATTEMPTS - updated.intentosFallidos,
+						0,
+					),
 				},
 			};
 		}
@@ -94,6 +145,13 @@ export class AuthService {
 		}
 
 		const session = await this.createSession(user.id);
+		await this.recordLoginAttempt({
+			usuarioId: user.id,
+			email,
+			resultado: "EXITOSO",
+			ip,
+			userAgent,
+		});
 		return { user, sessionId: session.sessionId };
 	}
 
@@ -154,7 +212,7 @@ export class AuthService {
 			return { ok: true };
 		}
 
-		await this.tokenRepository.deleteExpiredByUsuarioId(user.id);
+		await this.tokenRepository.deleteByUsuarioId(user.id);
 
 		const rawToken = randomBytes(32).toString("hex");
 		const tokenHash = createHash("sha256").update(rawToken).digest("hex");
@@ -189,8 +247,14 @@ export class AuthService {
 		const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 		await this.authRepository.updatePassword(record.usuarioId, passwordHash);
 		await this.tokenRepository.markAsUsed(record.id);
+		await this.tokenRepository.deleteByUsuarioId(record.usuarioId);
+		await this.sessionRepository.revokeByUsuarioId(record.usuarioId);
 
 		return { ok: true };
+	}
+
+	async introspect(sessionId) {
+		return this.me(sessionId);
 	}
 
 	async createSession(userId) {
@@ -203,5 +267,22 @@ export class AuthService {
 			sessionId,
 			expiraEn,
 		});
+	}
+
+	async recordLoginAttempt({ usuarioId, email, resultado, ip, userAgent }) {
+		if (!this.loginAuditRepository?.create) {
+			return;
+		}
+		try {
+			await this.loginAuditRepository.create({
+				usuarioId,
+				email,
+				resultado,
+				ip: ip || null,
+				userAgent: userAgent || null,
+			});
+		} catch (error) {
+			console.error("LOGIN AUDIT ERROR:", error);
+		}
 	}
 }

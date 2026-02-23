@@ -3,6 +3,11 @@ export class PrismaAuthRepository {
 		this.prisma = prisma;
 	}
 
+	envInt(name, fallback) {
+		const value = Number.parseInt(process.env[name], 10);
+		return Number.isFinite(value) ? value : fallback;
+	}
+
 	async findByEmail(email) {
 		return this.prisma.autenticacion.findUnique({
 			where: { email },
@@ -22,8 +27,8 @@ export class PrismaAuthRepository {
 	}
 
 	async incrementFailedAttempts(id) {
-		const MAX_ATTEMPTS = 5;
-		const LOCKOUT_MINUTES = 15;
+		const MAX_ATTEMPTS = this.envInt("AUTH_MAX_FAILED_ATTEMPTS", 5);
+		const LOCKOUT_MINUTES = this.envInt("AUTH_LOCKOUT_MINUTES", 15);
 
 		const user = await this.prisma.autenticacion.update({
 			where: { id },

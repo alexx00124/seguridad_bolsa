@@ -12,6 +12,7 @@ export const buildRoutes = (authService) => {
 	router.post("/auth/keep-alive", controller.keepAlive);
 	router.post("/auth/forgot-password", controller.forgotPassword);
 	router.post("/auth/reset-password", controller.resetPassword);
+	router.post("/auth/introspect", controller.introspect);
 
 	return router;
 };
