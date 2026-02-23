@@ -7,7 +7,7 @@ export const createClient = (baseURL) =>
 		timeout: 15000,
 	});
 
-export const forwardRequest = async ({ client, req, path }) => {
+export const forwardRequest = async ({ client, req, path, extraHeaders = {} }) => {
 	const { method, headers, query, body } = req;
 	try {
 		const response = await client.request({
@@ -15,6 +15,9 @@ export const forwardRequest = async ({ client, req, path }) => {
 			method,
 			headers: {
 				Authorization: headers.authorization || "",
+				"user-agent": headers["user-agent"] || "",
+				"x-forwarded-for": headers["x-forwarded-for"] || "",
+				...extraHeaders,
 			},
 			params: query,
 			data: body,
