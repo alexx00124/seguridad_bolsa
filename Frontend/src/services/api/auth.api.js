@@ -32,10 +32,11 @@ class AuthAPI {
 		return response.data;
 	}
 
-	async resetPassword({ token, password }) {
+	async resetPassword({ token, password, confirmPassword }) {
 		const response = await apiClient.post("/auth/reset-password", {
 			token,
 			password,
+			confirmPassword,
 		});
 		return response.data;
 	}

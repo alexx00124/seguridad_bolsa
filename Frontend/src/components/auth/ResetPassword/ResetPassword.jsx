@@ -36,7 +36,7 @@ export const ResetPassword = () => {
 
 		setLoading(true);
 		try {
-			await authAPI.resetPassword({ token, password });
+			await authAPI.resetPassword({ token, password, confirmPassword });
 			setSuccess(true);
 		} catch (err) {
 			const serverError = err?.response?.data?.error;

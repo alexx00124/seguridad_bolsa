@@ -35,6 +35,7 @@ export const EmailRegister = () => {
 		numeroDocumento: "",
 		rol: "",
 		subtipoEstudiante: "",
+		aceptoTerminos: false,
 	});
 
 	const [loading, setLoading] = useState(false);
@@ -64,13 +65,14 @@ export const EmailRegister = () => {
 		formData.tipoDocumento &&
 		formData.numeroDocumento.trim() &&
 		formData.rol &&
-		(formData.rol !== "ESTUDIANTE" || formData.subtipoEstudiante);
+		(formData.rol !== "ESTUDIANTE" || formData.subtipoEstudiante) &&
+		formData.aceptoTerminos;
 
 	const handleChange = (e) => {
-		const { name, value } = e.target;
+		const { name, value, type, checked } = e.target;
 		setFormData((prev) => ({
 			...prev,
-			[name]: value,
+			[name]: type === "checkbox" ? checked : value,
 			...(name === "rol" && value !== "ESTUDIANTE"
 				? { subtipoEstudiante: "" }
 				: {}),
@@ -95,6 +97,7 @@ export const EmailRegister = () => {
 				rol: formData.rol,
 				subtipoEstudiante:
 					formData.rol === "ESTUDIANTE" ? formData.subtipoEstudiante : null,
+				aceptoTerminos: formData.aceptoTerminos,
 			};
 
 			await registerWithEmail(payload);
@@ -388,6 +391,21 @@ export const EmailRegister = () => {
 							</select>
 						</div>
 					)}
+				</div>
+
+				<div className="w-full flex items-start gap-3">
+					<input
+						type="checkbox"
+						id="aceptoTerminos"
+						name="aceptoTerminos"
+						checked={formData.aceptoTerminos}
+						onChange={handleChange}
+						required
+						className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+					/>
+					<label htmlFor="aceptoTerminos" className="text-sm text-gray-700">
+						Acepto los terminos y condiciones.
+					</label>
 				</div>
 			</div>
 
