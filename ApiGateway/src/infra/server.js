@@ -4,6 +4,19 @@ import { buildRoutes } from "../adapters/http/routes.js";
 import { buildError } from "../domain/gatewayErrors.js";
 
 const PORT = process.env.PORT || 5000;
+const NODE_ENV = process.env.NODE_ENV || "development";
+
+const parseBoolean = (value, fallback = false) => {
+	if (value === undefined || value === null || value === "") {
+		return fallback;
+	}
+	return String(value).toLowerCase() === "true";
+};
+
+const ENFORCE_HTTPS = parseBoolean(
+	process.env.ENFORCE_HTTPS,
+	NODE_ENV === "production",
+);
 
 const services = {
 	auth: process.env.MS_AUTH_URL || "http://localhost:6001",
@@ -15,6 +28,10 @@ const services = {
 };
 
 const app = express();
+if (ENFORCE_HTTPS || parseBoolean(process.env.TRUST_PROXY, false)) {
+	app.set("trust proxy", 1);
+}
+
 const allowedOrigins = (process.env.FRONTEND_URLS || "http://localhost:5173")
 	.split(",")
 	.map((origin) => origin.trim())
@@ -34,6 +51,39 @@ app.use(
 	})
 );
 app.use(express.json());
+
+app.use((req, res, next) => {
+	if (!ENFORCE_HTTPS) {
+		return next();
+	}
+
+	const forwardedProto = req.headers["x-forwarded-proto"];
+	const forwardedProtoValue = Array.isArray(forwardedProto)
+		? forwardedProto[0]
+		: forwardedProto;
+	const isHttps =
+		req.secure ||
+		(typeof forwardedProtoValue === "string" &&
+			forwardedProtoValue.split(",")[0].trim().toLowerCase() === "https");
+
+	if (isHttps) {
+		res.setHeader(
+			"Strict-Transport-Security",
+			"max-age=31536000; includeSubDomains",
+		);
+		return next();
+	}
+
+	if (req.method === "GET" || req.method === "HEAD") {
+		const host = req.headers.host;
+		if (host) {
+			return res.redirect(308, `https://${host}${req.originalUrl}`);
+		}
+	}
+
+	const error = buildError("INSECURE_TRANSPORT");
+	return res.status(error.httpStatus).json({ error });
+});
 
 app.get("/health", (_req, res) => {
 	res.json({ ok: true, service: "api-gateway" });
