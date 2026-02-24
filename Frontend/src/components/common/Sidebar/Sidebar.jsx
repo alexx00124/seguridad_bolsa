@@ -1,15 +1,20 @@
-import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContextt.jsx";
 import { useTheme } from "../../../hooks/useTheme.jsx";
+import {
+	DASHBOARD_SECTIONS,
+	isDashboardSectionAllowed,
+} from "../../../utils/constants.js";
 import { Logout } from "../../auth/Logout/Logout.jsx";
 
 const menuItems = [
 	{
 		name: "Mi Perfil",
 		path: "/dashboard/profile",
+		section: DASHBOARD_SECTIONS.PROFILE,
 		icon: (
 			<svg
+				aria-hidden="true"
 				className="w-5 h-5"
 				fill="none"
 				stroke="currentColor"
@@ -27,8 +32,10 @@ const menuItems = [
 	{
 		name: "Ofertas de Trabajo",
 		path: "/dashboard/jobs",
+		section: DASHBOARD_SECTIONS.JOBS,
 		icon: (
 			<svg
+				aria-hidden="true"
 				className="w-5 h-5"
 				fill="none"
 				stroke="currentColor"
@@ -46,8 +53,10 @@ const menuItems = [
 	{
 		name: "Asistente IA",
 		path: "/dashboard/ai",
+		section: DASHBOARD_SECTIONS.AI,
 		icon: (
 			<svg
+				aria-hidden="true"
 				className="w-5 h-5"
 				fill="none"
 				stroke="currentColor"
@@ -66,31 +75,33 @@ const menuItems = [
 
 export const Sidebar = () => {
 	const location = useLocation();
-	const { user } = useAuth();
-	const {
-		theme,
-		toggleTheme,
-		getThemeClasses,
-		isDark,
-		isCollapsed,
-		toggleSidebar,
-	} = useTheme();
+	const { studentSubtype } = useAuth();
+	const { toggleTheme, getThemeClasses, isDark, isCollapsed, toggleSidebar } =
+		useTheme();
 
 	// Obtener las clases del tema en cada render para que se actualicen dinámicamente
 	const themeClasses = getThemeClasses();
+	const sidebarControlButtonClass = isDark
+		? "bg-gray-800 text-gray-100 hover:bg-gray-700 border-gray-600"
+		: "bg-white/15 text-white hover:bg-white/25 border-white/35 backdrop-blur-sm";
+	const visibleMenuItems = menuItems.filter((item) =>
+		isDashboardSectionAllowed(studentSubtype, item.section),
+	);
 
 	return (
 		<div
-			className={`${isCollapsed ? "w-16" : "w-64"} ${isDark ? "bg-gray-950 border-gray-800" : "bg-white border-gray-200"} border-r shadow-sm h-screen sticky top-0 flex flex-col transition-all duration-300 ease-in-out relative`}
+			className={`${isCollapsed ? "w-16" : "w-64"} ${isDark ? "bg-gray-950 border-gray-800" : `${themeClasses.panelHeader} border-transparent`} border-r shadow-sm h-screen sticky top-0 flex flex-col transition-all duration-500 ease-out relative`}
 		>
 			{/* Botón de toggle - reposicionado en el centro del borde derecho */}
 			<button
+				type="button"
 				onClick={toggleSidebar}
-				className={`absolute top-1/2 -right-3 transform -translate-y-1/2 z-10 p-2 rounded-full transition-colors shadow-lg ${themeClasses.button}`}
+				className={`absolute top-1/2 -right-3 transform -translate-y-1/2 z-10 p-2 rounded-full border transition-colors shadow-lg ${sidebarControlButtonClass}`}
 				title={isCollapsed ? "Expandir sidebar" : "Contraer sidebar"}
 			>
 				<svg
-					className={`w-4 h-4 transform transition-transform duration-300 ${isCollapsed ? "rotate-180" : ""}`}
+					aria-hidden="true"
+					className={`w-4 h-4 transform transition-transform duration-500 ${isCollapsed ? "rotate-180" : ""}`}
 					fill="none"
 					stroke="currentColor"
 					viewBox="0 0 24 24"
@@ -106,13 +117,14 @@ export const Sidebar = () => {
 
 			{/* Título del panel con animación */}
 			<div
-				className={`${themeClasses.border} transition-all duration-300 ${isCollapsed ? "opacity-0 -translate-x-2 h-0 overflow-hidden" : "opacity-100 translate-x-0 p-6"}`}
+				className={`transition-all duration-500 ease-out ${isCollapsed ? "opacity-0 -translate-x-2 h-0 overflow-hidden" : "opacity-100 translate-x-0 p-6"}`}
 			>
 				<h2
-					className={`text-xl font-bold ${themeClasses.text} flex items-center`}
+					className={`text-xl font-bold ${themeClasses.panelHeaderText} flex items-center`}
 				>
 					<svg
-						className="w-6 h-6 mr-2 text-blue-600"
+						aria-hidden="true"
+						className={`w-6 h-6 mr-2 ${themeClasses.accentText}`}
 						fill="none"
 						stroke="currentColor"
 						viewBox="0 0 24 24"
@@ -131,7 +143,7 @@ export const Sidebar = () => {
 			{/* Navegación */}
 			<nav className="flex-1 p-4">
 				<div className="space-y-2">
-					{menuItems.map((item) => {
+					{visibleMenuItems.map((item) => {
 						const isActive = location.pathname === item.path;
 						return (
 							<div key={item.name}>
@@ -140,7 +152,7 @@ export const Sidebar = () => {
 									className={`flex items-center p-1 rounded-lg transition-colors ${
 										isActive
 											? themeClasses.active
-											: `${themeClasses.textSecondary} ${themeClasses.hover}`
+											: `${themeClasses.panelHeaderText} hover:bg-white/15`
 									}`}
 									title={isCollapsed ? item.name : undefined}
 								>
@@ -148,7 +160,7 @@ export const Sidebar = () => {
 										{item.icon}
 									</span>
 									<span
-										className={`text-sm font-medium transition-all duration-300 ${isCollapsed ? "opacity-0 -translate-x-2 w-0 overflow-hidden" : "opacity-100 translate-x-0"}`}
+										className={`text-sm font-medium transition-all duration-500 ease-out ${isCollapsed ? "opacity-0 -translate-x-2 w-0 overflow-hidden" : "opacity-100 translate-x-0"}`}
 									>
 										{item.name}
 									</span>
@@ -160,16 +172,18 @@ export const Sidebar = () => {
 			</nav>
 
 			{/* Sección inferior con botón de tema y logout */}
-			<div className={`p-4 border-t ${themeClasses.border} mt-auto`}>
+			<div className="p-4 border-t border-white/20 mt-auto bg-black/10">
 				{/* Botón de cambio de tema con texto animado */}
 				<div className="mb-3 flex justify-center">
 					<button
+						type="button"
 						onClick={toggleTheme}
-						className={`w-full flex items-center justify-center p-2 rounded-lg transition-colors ${themeClasses.button}`}
+						className={`w-full flex items-center justify-center p-2 rounded-lg border transition-colors ${sidebarControlButtonClass}`}
 						title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
 					>
 						{isDark ? (
 							<svg
+								aria-hidden="true"
 								className={`w-5 h-5 ${isCollapsed ? "" : "mr-2"}`}
 								fill="none"
 								stroke="currentColor"
@@ -184,6 +198,7 @@ export const Sidebar = () => {
 							</svg>
 						) : (
 							<svg
+								aria-hidden="true"
 								className={`w-5 h-5 ${isCollapsed ? "" : "mr-2"}`}
 								fill="none"
 								stroke="currentColor"
@@ -198,7 +213,7 @@ export const Sidebar = () => {
 							</svg>
 						)}
 						<span
-							className={`text-sm font-medium ${themeClasses.text} transition-all duration-300 ${isCollapsed ? "opacity-0 -translate-x-2 w-0 overflow-hidden" : "opacity-100 translate-x-0"}`}
+							className={`text-sm font-medium ${themeClasses.panelHeaderText} transition-all duration-500 ease-out ${isCollapsed ? "opacity-0 -translate-x-2 w-0 overflow-hidden" : "opacity-100 translate-x-0"}`}
 						>
 							{isDark ? "Modo Claro" : "Modo Oscuro"}
 						</span>
