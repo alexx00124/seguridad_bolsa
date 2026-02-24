@@ -34,12 +34,6 @@ export const cvErrors = {
 		message: "La hoja de vida no cumple los requisitos para LISTA.",
 		httpStatus: 422,
 	},
-	CV_DELETE_FORBIDDEN: {
-		code: "CV_DELETE_FORBIDDEN",
-		message:
-			"No puedes eliminar tu unica hoja de vida. Primero crea otra.",
-		httpStatus: 409,
-	},
 	FILE_REQUIRED: {
 		code: "FILE_REQUIRED",
 		message: "Debes adjuntar un archivo.",
@@ -53,6 +47,11 @@ export const cvErrors = {
 	FILE_NOT_FOUND: {
 		code: "FILE_NOT_FOUND",
 		message: "Archivo no encontrado.",
+		httpStatus: 404,
+	},
+	ATTACHMENT_NOT_FOUND: {
+		code: "ATTACHMENT_NOT_FOUND",
+		message: "Adjunto no encontrado.",
 		httpStatus: 404,
 	},
 	PDF_GENERATION_FAILED: {
