@@ -34,7 +34,7 @@ const ProfileImage = ({ size = 200 }) => {
 	const [imageError, setImageError] = useState(null);
 	const [selectedFile, setSelectedFile] = useState(null);
 	const fileInputRef = useRef(null);
-	const { user } = useAuth();
+	const { user, loading: authLoading, isAuthenticated } = useAuth();
 	const { uploading, error, uploadImage, deleteImage, clearError } =
 		useProfileImage();
 	const { getThemeClasses, isDark } = useTheme();
@@ -219,6 +219,28 @@ const ProfileImage = ({ size = 200 }) => {
 		fileInputRef.current?.click();
 	};
 
+	// Mientras se valida la sesion, mostrar placeholder
+	if (authLoading) {
+		return (
+			<div
+				className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden p-6`}
+			>
+				<div className="text-center">
+					<div className="mx-auto mb-4" style={{ width: size, height: size }}>
+						<div
+							className={`${isDark ? "bg-gray-700" : "bg-gray-200"} w-full h-full rounded-full flex items-center justify-center`}
+						>
+							<div
+								className={`animate-spin rounded-full h-8 w-8 border-b-2 ${isDark ? "border-gray-300" : "border-gray-700"}`}
+							></div>
+						</div>
+					</div>
+					<p className={`${theme.textMuted} text-sm`}>Cargando sesion...</p>
+				</div>
+			</div>
+		);
+	}
+
 	// Si no hay userId, no mostrar nada
 	if (!userId) {
 		return (
@@ -234,7 +256,9 @@ const ProfileImage = ({ size = 200 }) => {
 						</div>
 					</div>
 					<p className={`${theme.textMuted} text-sm`}>
-						Inicia sesión para ver tu imagen
+						{isAuthenticated
+							? "No se encontro el usuario activo"
+							: "Inicia sesión para ver tu imagen"}
 					</p>
 				</div>
 			</div>
