@@ -18,10 +18,10 @@ export const useProfileImage = () => {
 			const backendError = err.response?.data?.error;
 			let errorMsg = "Error al subir la imagen";
 
-			if (backendError?.message) {
-				errorMsg = backendError.message;
-			} else if (backendError?.details?.message) {
+			if (backendError?.details?.message) {
 				errorMsg = backendError.details.message;
+			} else if (backendError?.message) {
+				errorMsg = backendError.message;
 			} else if (err.response?.data?.message) {
 				errorMsg = err.response.data.message;
 			}
