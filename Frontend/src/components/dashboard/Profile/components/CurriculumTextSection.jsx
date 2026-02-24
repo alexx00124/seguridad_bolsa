@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useTheme } from "../../../../hooks/useTheme.jsx";
 import {
 	useFormValidation,
@@ -34,10 +34,6 @@ export const CurriculumTextSection = () => {
 	// Estados para la funcionalidad de IA
 	const [isProcessingAI, setIsProcessingAI] = useState(false);
 	const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-
-	const NAME_REGEX = /^[A-Za-zÀ-ÿ\u00f1\u00d1\s]+$/; // Letras, espacios y acentos
-	const PHONE_REGEX = /^3\d{9}$/; // Móvil colombiano
-	const URL_REGEX = /^https?:\/\/.+/; // URL válida
 
 	const [formData, setFormData] = useState({
 		primerNombre: "",
@@ -268,7 +264,7 @@ export const CurriculumTextSection = () => {
 			} else {
 				showError(result.error || "Error al guardar el curriculum");
 			}
-		} catch (err) {
+		} catch (_err) {
 			showError("Error inesperado al guardar el curriculum");
 		} finally {
 			setIsSubmitting(false);
@@ -295,7 +291,7 @@ export const CurriculumTextSection = () => {
 			} else {
 				showError(result.error || "Error al eliminar el curriculum");
 			}
-		} catch (err) {
+		} catch (_err) {
 			showError("Error inesperado al eliminar el curriculum");
 		} finally {
 			setIsSubmitting(false);
@@ -415,7 +411,9 @@ export const CurriculumTextSection = () => {
 	if (loading) {
 		return (
 			<div className="flex justify-center items-center py-12">
-				<div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+				<div
+					className={`animate-spin rounded-full h-8 w-8 border-b-2 ${theme.accentBorder}`}
+				></div>
 				<span className={`ml-3 ${theme.textSecondary}`}>
 					Cargando curriculum...
 				</span>
@@ -434,6 +432,7 @@ export const CurriculumTextSection = () => {
 						fill="currentColor"
 						viewBox="0 0 20 20"
 					>
+						<title>Error</title>
 						<path
 							fillRule="evenodd"
 							d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
@@ -443,6 +442,7 @@ export const CurriculumTextSection = () => {
 					<span className="text-red-700 dark:text-red-300">{error}</span>
 				</div>
 				<button
+					type="button"
 					onClick={refreshCurriculum}
 					className="mt-3 text-sm text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200 underline"
 				>
@@ -467,12 +467,9 @@ export const CurriculumTextSection = () => {
 				</div>
 				{isEditing ? (
 					<button
+						type="button"
 						onClick={handleCancel}
-						className={`px-6 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
-							isDark
-								? "text-gray-100 bg-gray-700 hover:bg-gray-600"
-								: "text-gray-800 bg-gray-100 hover:bg-gray-200"
-						}`}
+						className={`px-6 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.buttonSecondary}`}
 						disabled={isSubmitting}
 					>
 						<span className="flex items-center">
@@ -482,6 +479,7 @@ export const CurriculumTextSection = () => {
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Cancelar</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
@@ -496,13 +494,10 @@ export const CurriculumTextSection = () => {
 					<div className="flex flex-wrap gap-2 sm:gap-3">
 						{/* Botón de refrescar duplicado */}
 						<button
+							type="button"
 							onClick={handleRefresh}
 							disabled={isSubmitting}
-							className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
-								isDark
-									? "text-blue-100 bg-blue-700 hover:bg-blue-600"
-									: "text-white bg-blue-600 hover:bg-blue-700"
-							} disabled:opacity-50 flex items-center`}
+							className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.highlightButton} disabled:opacity-50 flex items-center`}
 							title="Refrescar información del currículum"
 						>
 							<svg
@@ -511,6 +506,7 @@ export const CurriculumTextSection = () => {
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Refrescar</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
@@ -522,13 +518,10 @@ export const CurriculumTextSection = () => {
 						</button>
 						{hasPDF && (
 							<button
+								type="button"
 								onClick={handleAIProcess}
 								disabled={isProcessingAI || isSubmitting}
-								className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
-									isDark
-										? "text-purple-100 bg-purple-700 hover:bg-purple-600 disabled:bg-purple-800 disabled:text-purple-300"
-										: "text-white bg-purple-600 hover:bg-purple-700 disabled:bg-purple-300 disabled:text-purple-500"
-								} disabled:opacity-50 flex items-center`}
+								className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.button} disabled:opacity-50 flex items-center`}
 							>
 								{isProcessingAI ? (
 									<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
@@ -539,6 +532,7 @@ export const CurriculumTextSection = () => {
 										stroke="currentColor"
 										viewBox="0 0 24 24"
 									>
+										<title>Procesar con IA</title>
 										<path
 											strokeLinecap="round"
 											strokeLinejoin="round"
@@ -556,12 +550,9 @@ export const CurriculumTextSection = () => {
 							</button>
 						)}
 						<button
+							type="button"
 							onClick={() => setIsEditing(true)}
-							className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
-								isDark
-									? "text-gray-100 bg-gray-700 hover:bg-gray-600"
-									: "text-gray-800 bg-gray-200 hover:bg-gray-300"
-							} flex items-center`}
+							className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.buttonSecondary} flex items-center`}
 							disabled={isSubmitting}
 						>
 							<svg
@@ -570,6 +561,7 @@ export const CurriculumTextSection = () => {
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Editar</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
