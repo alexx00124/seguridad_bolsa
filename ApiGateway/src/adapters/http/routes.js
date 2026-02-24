@@ -1,5 +1,6 @@
 import express from "express";
 import { createClient, forwardRequest } from "./proxyClient.js";
+import { buildError } from "../../domain/gatewayErrors.js";
 
 const buildAuthHeaders = (user) => {
 	if (!user) {
@@ -21,13 +22,17 @@ const buildAuthHeaders = (user) => {
 
 const buildAuthMiddleware = (authClient) => async (req, res, next) => {
 	const path = req.path || "";
+	if (req.method === "OPTIONS") {
+		return next();
+	}
 	if (path.startsWith("/auth") || path.startsWith("/health")) {
 		return next();
 	}
 
 	const authHeader = req.headers.authorization || "";
 	if (!authHeader) {
-		return next();
+		const error = buildError("SESSION_REQUIRED");
+		return res.status(error.httpStatus).json({ error });
 	}
 
 	try {
@@ -39,6 +44,10 @@ const buildAuthMiddleware = (authClient) => async (req, res, next) => {
 		});
 
 		if (response.status !== 200) {
+			if (response.status === 401) {
+				const error = buildError("SESSION_INVALID");
+				return res.status(error.httpStatus).json({ error });
+			}
 			return res.status(response.status).json(response.data);
 		}
 
