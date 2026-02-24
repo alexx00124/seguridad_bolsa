@@ -16,6 +16,10 @@ export const buildRoutes = (cvService, sessionRepository) => {
 		storage,
 		limits: { fileSize: s3Limits.MAX_PROFILE_IMAGE_SIZE_BYTES },
 	});
+	const uploadAttachment = multer({
+		storage,
+		limits: { fileSize: s3Limits.MAX_ATTACHMENT_SIZE_BYTES },
+	});
 
 	router.get("/cv/me", controller.getMyCv);
 	router.put("/cv", controller.createOrUpdate);
@@ -27,6 +31,16 @@ export const buildRoutes = (cvService, sessionRepository) => {
 	router.get("/cv/pdf", controller.getCvPdf);
 	router.get("/cv/pdf/download", controller.getCvPdfContent);
 	router.delete("/cv/pdf", controller.deleteCvPdf);
+
+	router.get("/cv/attachments", controller.listAttachments);
+	router.post(
+		"/cv/attachments",
+		uploadAttachment.single("file"),
+		controller.uploadAttachment,
+	);
+	router.get("/cv/attachments/:id", controller.getAttachment);
+	router.get("/cv/attachments/:id/download", controller.getAttachmentContent);
+	router.delete("/cv/attachments/:id", controller.deleteAttachment);
 
 	router.post("/cv/pdf/generated", controller.generateGeneratedPdf);
 	router.get("/cv/pdf/generated", controller.getGeneratedPdf);
@@ -48,7 +62,10 @@ export const buildRoutes = (cvService, sessionRepository) => {
 			});
 			return res.status(error.httpStatus).json({ error });
 		}
-		const error = buildError("INVALID_FILE");
+		const error = buildError(
+			"INVALID_FILE",
+			err?.message ? { message: err.message } : null,
+		);
 		return res.status(error.httpStatus).json({ error });
 	});
 
