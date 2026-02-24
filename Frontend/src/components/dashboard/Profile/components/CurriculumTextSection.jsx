@@ -11,6 +11,27 @@ import { PersonalInfoSection } from "./PersonalInfoSection.jsx";
 import { ProfessionalInfoSection } from "./ProfessionalInfoSection.jsx";
 import { AIActionsSection } from "./AIActionsSection.jsx";
 
+const buildEmptyReference = () => ({ nombre: "", apellido: "", telefono: "" });
+
+const normalizeReferences = (references) => {
+	if (!Array.isArray(references) || references.length === 0) {
+		return [buildEmptyReference()];
+	}
+
+	const sanitized = references
+		.map((reference) => ({
+			nombre: reference?.nombre || "",
+			apellido: reference?.apellido || "",
+			telefono: reference?.telefono || "",
+		}))
+		.filter(
+			(reference) =>
+				reference.nombre || reference.apellido || reference.telefono,
+		);
+
+	return sanitized.length > 0 ? sanitized : [buildEmptyReference()];
+};
+
 export const CurriculumTextSection = () => {
 	const { getThemeClasses, isDark } = useTheme();
 	const theme = getThemeClasses();
@@ -46,12 +67,17 @@ export const CurriculumTextSection = () => {
 		fullName: "",
 		phone: "",
 		portfolio: "",
+		tituloProfesional: "",
+		aniosExperiencia: "",
+		nivelEducativo: "",
 		professionalProfile: "",
 		technicalSkills: "",
 		softSkills: "",
 		experiences: "",
 		educations: "",
+		certificaciones: "",
 		projects: "",
+		referenciasLaborales: [buildEmptyReference()],
 	});
 
 	// Alertas nativas (burbujas) con mensajes en español
@@ -187,12 +213,23 @@ export const CurriculumTextSection = () => {
 				fullName: curriculum.fullName || "",
 				phone: curriculum.phone || "",
 				portfolio: curriculum.portfolio || "",
+				tituloProfesional: curriculum.tituloProfesional || "",
+				aniosExperiencia:
+					curriculum.aniosExperiencia === null ||
+					curriculum.aniosExperiencia === undefined
+						? ""
+						: String(curriculum.aniosExperiencia),
+				nivelEducativo: curriculum.nivelEducativo || "",
 				professionalProfile: curriculum.professionalProfile || "",
 				technicalSkills: curriculum.technicalSkills || "",
 				softSkills: curriculum.softSkills || "",
 				experiences: curriculum.experiences || "",
 				educations: curriculum.educations || "",
+				certificaciones: curriculum.certificaciones || "",
 				projects: curriculum.projects || "",
+				referenciasLaborales: normalizeReferences(
+					curriculum.referenciasLaborales,
+				),
 			});
 		} else {
 			// Limpiar el formulario cuando no hay curriculum
@@ -207,12 +244,17 @@ export const CurriculumTextSection = () => {
 				fullName: "",
 				phone: "",
 				portfolio: "",
+				tituloProfesional: "",
+				aniosExperiencia: "",
+				nivelEducativo: "",
 				professionalProfile: "",
 				technicalSkills: "",
 				softSkills: "",
 				experiences: "",
 				educations: "",
+				certificaciones: "",
 				projects: "",
+				referenciasLaborales: [buildEmptyReference()],
 			});
 		}
 	}, [curriculum]);
@@ -240,10 +282,59 @@ export const CurriculumTextSection = () => {
 			// Solo números y máximo 10 dígitos
 			newValue = value.replace(/\D+/g, "").slice(0, 10);
 		}
+		if (name === "aniosExperiencia") {
+			newValue = value.replace(/\D+/g, "").slice(0, 2);
+		}
 
 		setFormData({
 			...formData,
 			[name]: newValue,
+		});
+	};
+
+	const handleReferenceChange = (index, field, value) => {
+		setFormData((prev) => {
+			const references = Array.isArray(prev.referenciasLaborales)
+				? [...prev.referenciasLaborales]
+				: [buildEmptyReference()];
+			if (!references[index]) {
+				references[index] = buildEmptyReference();
+			}
+			const normalizedValue =
+				field === "telefono" ? value.replace(/\D+/g, "").slice(0, 10) : value;
+			references[index] = {
+				...references[index],
+				[field]: normalizedValue,
+			};
+			return {
+				...prev,
+				referenciasLaborales: references,
+			};
+		});
+	};
+
+	const addReference = () => {
+		setFormData((prev) => ({
+			...prev,
+			referenciasLaborales: [
+				...(Array.isArray(prev.referenciasLaborales)
+					? prev.referenciasLaborales
+					: [buildEmptyReference()]),
+				buildEmptyReference(),
+			],
+		}));
+	};
+
+	const removeReference = (index) => {
+		setFormData((prev) => {
+			const references = Array.isArray(prev.referenciasLaborales)
+				? prev.referenciasLaborales.filter((_reference, idx) => idx !== index)
+				: [];
+			return {
+				...prev,
+				referenciasLaborales:
+					references.length > 0 ? references : [buildEmptyReference()],
+			};
 		});
 	};
 
@@ -308,9 +399,19 @@ export const CurriculumTextSection = () => {
 		}
 
 		// Verificar si hay datos existentes
-		const hasExistingData = Object.values(formData).some(
-			(value) => value && value.trim() !== "",
-		);
+		const hasExistingData = Object.values(formData).some((value) => {
+			if (typeof value === "string") {
+				return value.trim() !== "";
+			}
+			if (Array.isArray(value)) {
+				return value.some((entry) =>
+					Object.values(entry || {}).some(
+						(field) => typeof field === "string" && field.trim() !== "",
+					),
+				);
+			}
+			return Boolean(value);
+		});
 
 		if (hasExistingData) {
 			setShowConfirmDialog(true);
@@ -347,6 +448,11 @@ export const CurriculumTextSection = () => {
 					fullName: formData.fullName, // Mantener el nombre completo actual
 					phone: result.data.phone || formData.phone,
 					portfolio: formData.portfolio, // Mantener el portafolio actual
+					tituloProfesional:
+						result.data.tituloProfesional || formData.tituloProfesional,
+					aniosExperiencia:
+						result.data.aniosExperiencia || formData.aniosExperiencia,
+					nivelEducativo: result.data.nivelEducativo || formData.nivelEducativo,
 					professionalProfile:
 						result.data.professionalProfile || formData.professionalProfile,
 					technicalSkills:
@@ -354,7 +460,12 @@ export const CurriculumTextSection = () => {
 					softSkills: result.data.softSkills || formData.softSkills,
 					experiences: result.data.experiences || formData.experiences,
 					educations: result.data.educations || formData.educations,
+					certificaciones:
+						result.data.certificaciones || formData.certificaciones,
 					projects: result.data.projects || formData.projects,
+					referenciasLaborales: normalizeReferences(
+						result.data.referenciasLaborales || formData.referenciasLaborales,
+					),
 				});
 
 				showSuccess(
@@ -396,12 +507,23 @@ export const CurriculumTextSection = () => {
 				fullName: curriculum.fullName || "",
 				phone: curriculum.phone || "",
 				portfolio: curriculum.portfolio || "",
+				tituloProfesional: curriculum.tituloProfesional || "",
+				aniosExperiencia:
+					curriculum.aniosExperiencia === null ||
+					curriculum.aniosExperiencia === undefined
+						? ""
+						: String(curriculum.aniosExperiencia),
+				nivelEducativo: curriculum.nivelEducativo || "",
 				professionalProfile: curriculum.professionalProfile || "",
 				technicalSkills: curriculum.technicalSkills || "",
 				softSkills: curriculum.softSkills || "",
 				experiences: curriculum.experiences || "",
 				educations: curriculum.educations || "",
+				certificaciones: curriculum.certificaciones || "",
 				projects: curriculum.projects || "",
+				referenciasLaborales: normalizeReferences(
+					curriculum.referenciasLaborales,
+				),
 			});
 		}
 		setIsEditing(false);
@@ -601,6 +723,9 @@ export const CurriculumTextSection = () => {
 					handleInvalid={handleInvalid}
 					clearCustomValidity={clearCustomValidity}
 					isEditing={isEditing}
+					handleReferenceChange={handleReferenceChange}
+					addReference={addReference}
+					removeReference={removeReference}
 					theme={theme}
 					isDark={isDark}
 				/>

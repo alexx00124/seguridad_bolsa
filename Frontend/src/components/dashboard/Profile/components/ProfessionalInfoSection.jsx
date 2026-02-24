@@ -12,6 +12,9 @@ export const ProfessionalInfoSection = ({
 }) => {
 	const { getThemeClasses, isDark } = useTheme();
 	const theme = getThemeClasses();
+	const references = Array.isArray(formData.referenciasLaborales)
+		? formData.referenciasLaborales
+		: [];
 	const FieldLabel = ({ text, htmlFor, required = false }) => (
 		<label
 			htmlFor={htmlFor}
@@ -142,7 +145,7 @@ export const ProfessionalInfoSection = ({
 				</div>
 
 				<div className="space-y-4">
-					{formData.referenciasLaborales.map((ref, index) => (
+					{references.map((ref, index) => (
 						<div
 							key={ref.id || `ref-${index}`}
 							className="grid grid-cols-1 md:grid-cols-3 gap-4"
@@ -159,7 +162,7 @@ export const ProfessionalInfoSection = ({
 									name="referenciaNombre"
 									value={ref.nombre}
 									onChange={(event) =>
-										handleReferenceChange(index, "nombre", event.target.value)
+										handleReferenceChange?.(index, "nombre", event.target.value)
 									}
 									onInvalid={handleInvalid("referenciaNombre")}
 									onInput={clearCustomValidity}
@@ -183,7 +186,11 @@ export const ProfessionalInfoSection = ({
 									name="referenciaApellido"
 									value={ref.apellido}
 									onChange={(event) =>
-										handleReferenceChange(index, "apellido", event.target.value)
+										handleReferenceChange?.(
+											index,
+											"apellido",
+											event.target.value,
+										)
 									}
 									onInvalid={handleInvalid("referenciaApellido")}
 									onInput={clearCustomValidity}
@@ -207,7 +214,11 @@ export const ProfessionalInfoSection = ({
 									name="referenciaTelefono"
 									value={ref.telefono}
 									onChange={(event) =>
-										handleReferenceChange(index, "telefono", event.target.value)
+										handleReferenceChange?.(
+											index,
+											"telefono",
+											event.target.value,
+										)
 									}
 									onInvalid={handleInvalid("referenciaTelefono")}
 									onInput={clearCustomValidity}
@@ -224,10 +235,10 @@ export const ProfessionalInfoSection = ({
 								<p className={`text-xs ${theme.textSecondary}`}>
 									Agrega al menos una referencia laboral.
 								</p>
-								{formData.referenciasLaborales.length > 1 && (
+								{references.length > 1 && (
 									<button
 										type="button"
-										onClick={() => removeReference(index)}
+										onClick={() => removeReference?.(index)}
 										className={`text-xs font-medium ${isDark ? "text-red-300" : "text-red-600"}`}
 										disabled={!isEditing}
 									>
@@ -239,7 +250,7 @@ export const ProfessionalInfoSection = ({
 					))}
 					<button
 						type="button"
-						onClick={addReference}
+						onClick={() => addReference?.()}
 						className={`w-full md:w-auto px-4 py-2 text-sm font-medium rounded-lg border ${isDark ? "border-gray-600 text-gray-200 hover:bg-gray-800" : "border-gray-300 text-gray-700 hover:bg-gray-100"}`}
 						disabled={!isEditing}
 					>
