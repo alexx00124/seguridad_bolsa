@@ -1,10 +1,4 @@
-import React, {
-	useState,
-	useRef,
-	useEffect,
-	useMemo,
-	useCallback,
-} from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "../../../../hooks/useAuth.js";
 import { useProfileImage } from "../hooks/useProfileImage.js";
 import { BASE_URL } from "../../../../../config/axiosSetup.js";
@@ -34,7 +28,6 @@ const ProfileImage = ({ size = 200 }) => {
 	const [imageUrl, setImageUrl] = useState(null);
 	const [imageLoading, setImageLoading] = useState(true);
 	const [imageError, setImageError] = useState(null);
-	const [imageKey, setImageKey] = useState(0); // Para forzar recarga de imagen
 	const fileInputRef = useRef(null);
 	const { user } = useAuth();
 	const { uploading, error, uploadImage, deleteImage, clearError } =
@@ -130,7 +123,7 @@ const ProfileImage = ({ size = 200 }) => {
 		}
 	}, [userId]); // Memoizar con userId como dependencia
 
-	// Cargar imagen cuando cambie el userId o imageKey (solo cuando sea necesario)
+	// Cargar imagen cuando cambie el usuario
 	useEffect(() => {
 		if (userId) {
 			loadProfileImage();
@@ -138,13 +131,13 @@ const ProfileImage = ({ size = 200 }) => {
 			setImageError("ID de usuario requerido");
 			setImageLoading(false);
 		}
-	}, [userId, imageKey]); // Dependencias específicas y memoizadas
+	}, [userId, loadProfileImage]);
 
 	// Limpiar blob URL cuando el componente se desmonte
 	useEffect(() => {
 		return () => {
 			// Defensa: si por alguna razón se creó un blob URL, revocarlo (ya no usamos blob en caché)
-			if (imageUrl && imageUrl.startsWith("blob:")) {
+			if (imageUrl?.startsWith("blob:")) {
 				try {
 					URL.revokeObjectURL(imageUrl);
 				} catch {}
@@ -177,11 +170,10 @@ const ProfileImage = ({ size = 200 }) => {
 		const result = await uploadImage(file);
 
 		if (result.success) {
-			// Forzar recarga de la imagen
-			setImageKey((prev) => prev + 1);
 			setImageError(null);
 			// Invalidar caché de sesión
 			removeSessionCache(`bolsa_empleo_profile_image_${userId}`);
+			await loadProfileImage();
 		}
 	};
 
@@ -193,10 +185,10 @@ const ProfileImage = ({ size = 200 }) => {
 		) {
 			const result = await deleteImage();
 			if (result.success) {
-				setImageKey((prev) => prev + 1);
 				setImageError("Imagen no encontrada");
 				// Invalidar caché de sesión
 				removeSessionCache(`bolsa_empleo_profile_image_${userId}`);
+				await loadProfileImage();
 			}
 		}
 	};
@@ -232,15 +224,18 @@ const ProfileImage = ({ size = 200 }) => {
 			className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden`}
 		>
 			<div
-				className={`${isDark ? "bg-gray-800" : "bg-gray-100"} px-6 py-4 border-b ${theme.border}`}
+				className={`${isDark ? "bg-gray-800" : theme.panelHeader} px-6 py-4 border-b ${theme.border}`}
 			>
-				<h2 className={`text-xl font-semibold ${theme.text} flex items-center`}>
+				<h2
+					className={`text-xl font-semibold ${isDark ? theme.text : theme.panelHeaderText} flex items-center`}
+				>
 					<svg
 						className="w-6 h-6 mr-2"
 						fill="none"
 						stroke="currentColor"
 						viewBox="0 0 24 24"
 					>
+						<title>Imagen de perfil</title>
 						<path
 							strokeLinecap="round"
 							strokeLinejoin="round"
@@ -264,6 +259,7 @@ const ProfileImage = ({ size = 200 }) => {
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Error</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
@@ -319,8 +315,9 @@ const ProfileImage = ({ size = 200 }) => {
 						)}
 
 						{/* Overlay para hover */}
-						<div
-							className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-30 rounded-full transition-all duration-200 flex items-center justify-center opacity-0 hover:opacity-100 cursor-pointer"
+						<button
+							type="button"
+							className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-30 rounded-full transition-all duration-200 flex items-center justify-center opacity-0 hover:opacity-100"
 							onClick={triggerFileInput}
 						>
 							<svg
@@ -329,6 +326,7 @@ const ProfileImage = ({ size = 200 }) => {
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Cambiar foto</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
@@ -342,14 +340,15 @@ const ProfileImage = ({ size = 200 }) => {
 									d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
 								/>
 							</svg>
-						</div>
+						</button>
 					</div>
 
 					<div className="space-y-3">
 						<button
+							type="button"
 							onClick={triggerFileInput}
 							disabled={uploading}
-							className={`w-full px-4 py-2 ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-slate-700 text-white hover:bg-slate-800"} font-medium rounded-lg disabled:opacity-50 flex items-center justify-center transition-colors duration-200`}
+							className={`w-full px-4 py-2 border ${theme.button} font-medium rounded-lg disabled:opacity-50 flex items-center justify-center transition-colors duration-200`}
 						>
 							{uploading ? (
 								<>
@@ -364,6 +363,7 @@ const ProfileImage = ({ size = 200 }) => {
 										stroke="currentColor"
 										viewBox="0 0 24 24"
 									>
+										<title>Subir imagen</title>
 										<path
 											strokeLinecap="round"
 											strokeLinejoin="round"
@@ -378,9 +378,10 @@ const ProfileImage = ({ size = 200 }) => {
 
 						{!imageError && imageUrl && (
 							<button
+								type="button"
 								onClick={handleDelete}
 								disabled={uploading}
-								className={`w-full px-4 py-2 ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-stone-600 text-white hover:bg-stone-700"} font-medium rounded-lg disabled:opacity-50 flex items-center justify-center transition-colors duration-200`}
+								className={`w-full px-4 py-2 border ${theme.buttonDanger} font-medium rounded-lg disabled:opacity-50 flex items-center justify-center transition-colors duration-200`}
 							>
 								<svg
 									className="w-4 h-4 mr-2"
@@ -388,6 +389,7 @@ const ProfileImage = ({ size = 200 }) => {
 									stroke="currentColor"
 									viewBox="0 0 24 24"
 								>
+									<title>Eliminar imagen</title>
 									<path
 										strokeLinecap="round"
 										strokeLinejoin="round"
