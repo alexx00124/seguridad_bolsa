@@ -146,6 +146,7 @@ export const useCurriculum = () => {
 			return { success: true, data: response };
 		} catch (err) {
 			const errorMsg =
+				err.response?.data?.error?.details?.message ||
 				err.response?.data?.error?.message ||
 				err.response?.data?.message ||
 				"Error al subir el currículum";
@@ -175,6 +176,7 @@ export const useCurriculum = () => {
 			return { success: true };
 		} catch (err) {
 			const errorMsg =
+				err.response?.data?.error?.details?.message ||
 				err.response?.data?.error?.message ||
 				err.response?.data?.message ||
 				"Error al eliminar el currículum";
