@@ -40,3 +40,4 @@ Thumbs.db
 # OpenCode
 opencode.json
 .claude/
+.agents/hu-03-plan.md
