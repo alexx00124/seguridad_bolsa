@@ -4,8 +4,22 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 const DEFAULT_REGION = "us-east-1";
 const PDF_MIME = "application/pdf";
 const PROFILE_IMAGE_MIME = "image/png";
-const MAX_PDF_SIZE_BYTES = 10 * 1024 * 1024;
-const MAX_PROFILE_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
+const sizeFromEnv = (name, fallback) => {
+	const raw = Number.parseInt(process.env[name], 10);
+	return Number.isFinite(raw) && raw > 0 ? raw : fallback;
+};
+const MAX_PDF_SIZE_BYTES = sizeFromEnv(
+	"CV_MAX_PDF_SIZE_BYTES",
+	10 * 1024 * 1024,
+);
+const MAX_PROFILE_IMAGE_SIZE_BYTES = sizeFromEnv(
+	"CV_MAX_PROFILE_IMAGE_SIZE_BYTES",
+	2 * 1024 * 1024,
+);
+const MAX_ATTACHMENT_SIZE_BYTES = sizeFromEnv(
+	"CV_MAX_ATTACHMENT_SIZE_BYTES",
+	10 * 1024 * 1024,
+);
 
 let cachedClient = null;
 
@@ -37,6 +51,8 @@ export const buildProfileImageKey = (userId, extension = "png") =>
 	`cv/profile/${userId}/profile.${extension}`;
 export const buildGeneratedPdfKey = (userId, hash) =>
 	`cv/generated/${userId}/${hash}.pdf`;
+export const buildAttachmentKey = (userId, attachmentId, extension) =>
+	`cv/attachments/${userId}/${attachmentId}.${extension}`;
 
 const isPdfBuffer = (buffer) => {
 	if (!buffer || buffer.length < 4) {
@@ -59,6 +75,15 @@ const isJpegBuffer = (buffer) => {
 	}
 	// JPEG comienza con FF D8 FF
 	return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+};
+
+const isWebpBuffer = (buffer) => {
+	if (!buffer || buffer.length < 12) {
+		return false;
+	}
+	const riff = buffer.subarray(0, 4).toString("ascii") === "RIFF";
+	const webp = buffer.subarray(8, 12).toString("ascii") === "WEBP";
+	return riff && webp;
 };
 
 export const validatePdfUpload = ({ mimeType, size, originalName, buffer }) => {
@@ -132,11 +157,48 @@ export const validateProfileImageUpload = ({
 	return "Solo se permiten imágenes PNG o JPG (máximo 2 MB).";
 };
 
+export const validateAttachmentUpload = ({
+	mimeType,
+	size,
+	originalName,
+	buffer,
+}) => {
+	if (size && size > MAX_ATTACHMENT_SIZE_BYTES) {
+		return "El archivo supera el máximo permitido.";
+	}
+
+	const isPdf = validatePdfUpload({ mimeType, size, originalName, buffer }) === null;
+	if (isPdf) {
+		return null;
+	}
+
+	const imageError = validateProfileImageUpload({
+		mimeType,
+		size,
+		originalName,
+		buffer,
+	});
+	if (!imageError) {
+		return null;
+	}
+
+	const lowerName = originalName?.toLowerCase() || "";
+	if (
+		mimeType === "image/webp" ||
+		(lowerName.endsWith(".webp") && isWebpBuffer(buffer))
+	) {
+		return null;
+	}
+
+	return "Solo se permiten PDF o imágenes PNG/JPG/WEBP.";
+};
+
 export const s3Limits = {
 	PDF_MIME,
 	PROFILE_IMAGE_MIME,
 	MAX_PDF_SIZE_BYTES,
 	MAX_PROFILE_IMAGE_SIZE_BYTES,
+	MAX_ATTACHMENT_SIZE_BYTES,
 };
 
 export { getSignedUrl };
