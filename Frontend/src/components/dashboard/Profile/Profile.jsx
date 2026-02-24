@@ -25,6 +25,7 @@ export const Profile = () => {
 								viewBox="0 0 20 20"
 								fill="currentColor"
 							>
+								<title>Error de perfil</title>
 								<path
 									fillRule="evenodd"
 									d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
@@ -40,6 +41,7 @@ export const Profile = () => {
 					</div>
 					<p className={`${theme.textSecondary} mb-6`}>{error}</p>
 					<button
+						type="button"
 						onClick={refreshProfile}
 						className={`w-full ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-gray-800 text-white hover:bg-gray-900"} font-semibold py-3 px-6 rounded-lg transition-colors duration-200`}
 					>
@@ -51,7 +53,9 @@ export const Profile = () => {
 	}
 
 	return (
-		<div className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-gray-50"}`}>
+		<div
+			className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-transparent"}`}
+		>
 			{/* Contenido principal */}
 			<div className="w-full px-6 lg:px-10 py-8">
 				<div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
@@ -65,10 +69,10 @@ export const Profile = () => {
 								className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden`}
 							>
 								<div
-									className={`${isDark ? "bg-gray-800" : "bg-gray-100"} px-6 py-4 border-b ${theme.border}`}
+									className={`${isDark ? "bg-gray-800" : theme.panelHeader} px-6 py-4 border-b ${theme.border}`}
 								>
 									<h2
-										className={`text-xl font-semibold ${theme.text} flex items-center`}
+										className={`text-xl font-semibold ${isDark ? theme.text : theme.panelHeaderText} flex items-center`}
 									>
 										<svg
 											className="w-6 h-6 mr-2"
@@ -76,6 +80,7 @@ export const Profile = () => {
 											stroke="currentColor"
 											viewBox="0 0 24 24"
 										>
+											<title>Hoja de vida</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"
@@ -101,10 +106,10 @@ export const Profile = () => {
 								className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden`}
 							>
 								<div
-									className={`${isDark ? "bg-gray-800" : "bg-gray-100"} px-6 py-4 border-b ${theme.border}`}
+									className={`${isDark ? "bg-gray-800" : theme.panelHeader} px-6 py-4 border-b ${theme.border}`}
 								>
 									<h2
-										className={`text-xl font-semibold ${theme.text} flex items-center`}
+										className={`text-xl font-semibold ${isDark ? theme.text : theme.panelHeaderText} flex items-center`}
 									>
 										<svg
 											className="w-6 h-6 mr-2"
@@ -112,6 +117,7 @@ export const Profile = () => {
 											stroke="currentColor"
 											viewBox="0 0 24 24"
 										>
+											<title>Informacion personal</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"
@@ -136,10 +142,10 @@ export const Profile = () => {
 								className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden`}
 							>
 								<div
-									className={`${isDark ? "bg-gray-800" : "bg-gray-100"} px-6 py-4 border-b ${theme.border}`}
+									className={`${isDark ? "bg-gray-800" : theme.panelHeader} px-6 py-4 border-b ${theme.border}`}
 								>
 									<h2
-										className={`text-xl font-semibold ${theme.text} flex items-center`}
+										className={`text-xl font-semibold ${isDark ? theme.text : theme.panelHeaderText} flex items-center`}
 									>
 										<svg
 											className="w-6 h-6 mr-2"
@@ -147,6 +153,7 @@ export const Profile = () => {
 											stroke="currentColor"
 											viewBox="0 0 24 24"
 										>
+											<title>Curriculum escrito</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"
