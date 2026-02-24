@@ -10,7 +10,14 @@ import { useNavigate } from "react-router-dom";
 import { authAPI } from "../services/api/auth.api";
 import { sessionStorageService } from "../services/utils/sessionStorageService";
 import { useInactivityLogout } from "../hooks/useInactivityLogout";
-import { ROUTES } from "../utils/constants";
+import { useTheme } from "../hooks/useTheme.jsx";
+import {
+	AUTH_LOGOUT_REASONS,
+	AUTH_SESSION_CONFIG,
+	ROUTES,
+	SESSION_CONTRACT,
+	buildSessionContract,
+} from "../utils/constants";
 
 const AuthContext = createContext();
 
@@ -30,8 +37,38 @@ export const AuthProvider = ({ children }) => {
 	const [isAuthenticated, setIsAuthenticated] = useState(false);
 	const [needsPasswordSetup, setNeedsPasswordSetup] = useState(false);
 	const [inactivityWarning, setInactivityWarning] = useState(null);
+	const [sessionContract, setSessionContract] = useState(
+		SESSION_CONTRACT.DEFAULT,
+	);
 	const isCheckingAuthRef = useRef(false);
 	const navigate = useNavigate();
+	const { setAccentProfile } = useTheme();
+
+	const resolveAccentProfile = useCallback((source) => {
+		if (!source || typeof source !== "object") {
+			return "activo";
+		}
+
+		const role =
+			typeof source.rol === "string" ? source.rol.trim().toUpperCase() : null;
+		if (role === "FUNCIONARIO") {
+			return "funcionario";
+		}
+
+		const subtypeCandidates = [
+			source.subtipoEstudiante,
+			source.subtipo,
+			source.studentSubtype,
+		];
+		const subtype = subtypeCandidates.find(
+			(value) => typeof value === "string",
+		);
+		if (subtype?.trim().toUpperCase() === "EGRESADO") {
+			return "egresado";
+		}
+
+		return "activo";
+	}, []);
 
 	const handleInactivityLogout = useCallback(async () => {
 		setInactivityWarning(null);
@@ -44,8 +81,12 @@ export const AuthProvider = ({ children }) => {
 		setUser(null);
 		setIsAuthenticated(false);
 		setNeedsPasswordSetup(false);
-		navigate(ROUTES.AUTH, { state: { reason: "inactivity" } });
-	}, [navigate]);
+		setSessionContract(SESSION_CONTRACT.DEFAULT);
+		setAccentProfile("activo");
+		navigate(ROUTES.AUTH, {
+			state: { reason: AUTH_LOGOUT_REASONS.INACTIVITY },
+		});
+	}, [navigate, setAccentProfile]);
 
 	const handleInactivityWarning = useCallback((minutesRemaining) => {
 		setInactivityWarning(minutesRemaining);
@@ -57,12 +98,25 @@ export const AuthProvider = ({ children }) => {
 		}
 	}, [inactivityWarning]);
 
-	useInactivityLogout({
+	const { startTimers } = useInactivityLogout({
 		isAuthenticated,
 		onLogout: handleInactivityLogout,
 		onWarning: handleInactivityWarning,
 		onActivityRestored: handleActivityRestored,
+		timeoutMs: AUTH_SESSION_CONFIG.INACTIVITY_TIMEOUT_MS,
+		warningTimeMs: AUTH_SESSION_CONFIG.WARNING_TIME_MS,
 	});
+
+	const extendSession = useCallback(async () => {
+		try {
+			await authAPI.keepAlive();
+		} catch (_error) {
+			// Si falla keepAlive no forzamos logout aqui; el flujo natural de inactividad cubre ese caso.
+		}
+
+		handleActivityRestored();
+		startTimers();
+	}, [handleActivityRestored, startTimers]);
 
 	// Función para revisar el estado de autenticación
 
@@ -85,9 +139,16 @@ export const AuthProvider = ({ children }) => {
 				cachedUserData &&
 				cachedAuthStatus.isAuthenticated
 			) {
+				const cachedSessionContract = buildSessionContract({
+					source: cachedUserData,
+					isAuthenticated: true,
+				});
+
 				setUser(cachedUserData);
 				setIsAuthenticated(cachedAuthStatus.isAuthenticated);
 				setNeedsPasswordSetup(cachedAuthStatus.needsPasswordSetup);
+				setSessionContract(cachedSessionContract);
+				setAccentProfile(resolveAccentProfile(cachedUserData));
 				setLoading(false);
 				return;
 			}
@@ -98,10 +159,17 @@ export const AuthProvider = ({ children }) => {
 
 			const isUserAuthenticated = true;
 			setIsAuthenticated(isUserAuthenticated);
+			setSessionContract(
+				buildSessionContract({
+					source: userData,
+					isAuthenticated: isUserAuthenticated,
+				}),
+			);
 
 			// Verificar si el usuario necesita configurar contraseña
 			const needsSetup = userData.needsPasswordSetup || false;
 			setNeedsPasswordSetup(needsSetup);
+			setAccentProfile(resolveAccentProfile(userData.user || userData));
 
 			// Guardar en cache para futuras consultas
 			sessionStorageService.setUserData(userData);
@@ -118,12 +186,14 @@ export const AuthProvider = ({ children }) => {
 			setIsAuthenticated(false);
 			setUser(null);
 			setNeedsPasswordSetup(false);
+			setSessionContract(SESSION_CONTRACT.DEFAULT);
+			setAccentProfile("activo");
 			sessionStorageService.clearAll();
 		} finally {
 			setLoading(false);
 			isCheckingAuthRef.current = false;
 		}
-	}, []);
+	}, [resolveAccentProfile, setAccentProfile]);
 
 	useEffect(() => {
 		checkAuthStatus();
@@ -143,6 +213,13 @@ export const AuthProvider = ({ children }) => {
 
 		setUser(userData);
 		setIsAuthenticated(true);
+		setSessionContract(
+			buildSessionContract({
+				source: response,
+				isAuthenticated: true,
+			}),
+		);
+		setAccentProfile(resolveAccentProfile(userData));
 
 		const needsSetup = userData.needsPasswordSetup || false;
 		setNeedsPasswordSetup(needsSetup);
@@ -175,12 +252,16 @@ export const AuthProvider = ({ children }) => {
 			setUser(null);
 			setIsAuthenticated(false);
 			setNeedsPasswordSetup(false);
+			setSessionContract(SESSION_CONTRACT.DEFAULT);
+			setAccentProfile("activo");
 		} catch (_error) {
 			// Limpiar datos locales incluso si falla la llamada al backend
 			sessionStorageService.clearAll();
 			setUser(null);
 			setIsAuthenticated(false);
 			setNeedsPasswordSetup(false);
+			setSessionContract(SESSION_CONTRACT.DEFAULT);
+			setAccentProfile("activo");
 		}
 	};
 
@@ -201,11 +282,13 @@ export const AuthProvider = ({ children }) => {
 		isAuthenticated,
 		needsPasswordSetup,
 		inactivityWarning,
+		sessionContract,
+		studentSubtype: sessionContract.subtipo,
 		loginWithEmail,
 		logout,
 		checkAuthStatus,
 		registerWithEmail,
-		extendSession: handleActivityRestored,
+		extendSession,
 	};
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
