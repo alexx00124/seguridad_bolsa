@@ -213,6 +213,65 @@ Response 200
   cv: { ... }
 }
 ---
+12) Listar adjuntos de certificaciones/soportes
+GET /cv/attachments
+Header
+Authorization: Session <session_id>
+Response 200
+{
+  attachments: [
+    {
+      id: uuid,
+      hojaDeVidaId: uuid,
+      tipo: "CERTIFICACION" | "SOPORTE",
+      estado: "SUBIDO" | "VALIDADO" | "RECHAZADO" | "ELIMINADO",
+      archivoNombre: "certificado.pdf",
+      mime: "application/pdf",
+      sizeBytes: 12345,
+      creadoEn: "2026-02-24T12:00:00.000Z",
+      actualizadoEn: "2026-02-24T12:00:00.000Z",
+      eliminadoEn: null
+    }
+  ]
+}
+---
+13) Subir adjunto de certificación/soporte
+POST /cv/attachments
+Header
+Authorization: Session <session_id>
+Body (multipart/form-data)
+- file: PDF o imagen (max configurable)
+- tipo: CERTIFICACION | SOPORTE
+Response 200
+{
+  attachment: { ... }
+}
+---
+14) Obtener URL firmada del adjunto
+GET /cv/attachments/:id
+Header
+Authorization: Session <session_id>
+Response 200
+{
+  url: "https://..."
+}
+---
+15) Descargar adjunto
+GET /cv/attachments/:id/download
+Header
+Authorization: Session <session_id>
+Response 200
+(archivo)
+---
+16) Eliminar adjunto
+DELETE /cv/attachments/:id
+Header
+Authorization: Session <session_id>
+Response 200
+{
+  attachment: { ... }
+}
+---
 Catálogo de errores (ms-cv)
 Formato estándar
 {
@@ -236,14 +295,14 @@ Errores y cuándo se disparan
 - No existe hoja de vida para el usuario.
 5) CV_NOT_READY (422)
 - La hoja de vida no cumple los requisitos para LISTA.
-6) CV_DELETE_FORBIDDEN (409)
-- No se puede eliminar la unica hoja de vida.
-7) FILE_REQUIRED (400)
+6) FILE_REQUIRED (400)
 - No se envio archivo en la solicitud.
-8) INVALID_FILE (400)
+7) INVALID_FILE (400)
 - Tipo o tamaño de archivo invalido.
-9) FILE_NOT_FOUND (404)
+8) FILE_NOT_FOUND (404)
 - No existe el archivo solicitado.
+9) ATTACHMENT_NOT_FOUND (404)
+- No existe el adjunto solicitado.
 ---
 Validaciones por campo
 - emailContacto: si viene, debe ser formato válido
@@ -265,3 +324,8 @@ Recomendación para Frontend (uso de session_id)
 - Guardar sessionId en memoria o localStorage.
 - En cada request al Gateway:
     Authorization: Session <session_id>
+
+Configuracion de tamanos (ENV ms-cv)
+- CV_MAX_PDF_SIZE_BYTES (default 10 MB)
+- CV_MAX_PROFILE_IMAGE_SIZE_BYTES (default 2 MB)
+- CV_MAX_ATTACHMENT_SIZE_BYTES (default 10 MB)
