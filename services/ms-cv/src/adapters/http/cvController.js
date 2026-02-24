@@ -2,7 +2,6 @@ import { buildError } from "../../domain/cvErrors.js";
 import {
 	validateCvEstadoPayload,
 	validateCvPayload,
-	validateCvRequired,
 	validateCvReady,
 	validateCvVisibilidadPayload,
 } from "../../domain/cvValidation.js";
@@ -11,6 +10,7 @@ const getHeaderValue = (value) =>
 	Array.isArray(value) ? value[0] : value;
 
 const SESSION_PREFIX = "Session ";
+const ATTACHMENT_TYPES = new Set(["CERTIFICACION", "SOPORTE"]);
 
 const hasValidGatewaySecret = (req) => {
 	const requiredSecret = process.env.GATEWAY_AUTH_SECRET;
@@ -42,6 +42,11 @@ const getSessionIdFromAuthorization = (req) => {
 	}
 	const sessionId = authorization.slice(SESSION_PREFIX.length).trim();
 	return sessionId || null;
+};
+
+const resolveAttachmentType = (value) => {
+	const normalized = String(value || "").trim().toUpperCase();
+	return ATTACHMENT_TYPES.has(normalized) ? normalized : null;
 };
 
 const getUserIdFromSession = async (req, sessionRepository) => {
@@ -90,14 +95,6 @@ export const buildCvController = (cvService, sessionRepository) => {
 		}
 
 		const payload = mapPayload(req.body);
-		const existing = await cvService.getByUserId(auth.userId);
-		if (!existing) {
-			const requiredValidation = validateCvRequired(payload);
-			if (requiredValidation) {
-				const error = buildError("INVALID_PAYLOAD", requiredValidation);
-				return res.status(error.httpStatus).json({ error });
-			}
-		}
 		const cv = await cvService.createOrUpdate(auth.userId, payload);
 		return res.status(200).json({ cv: serializeCv(cv) });
 	};
@@ -160,10 +157,6 @@ export const buildCvController = (cvService, sessionRepository) => {
 			const error = buildError("CV_NOT_FOUND");
 			return res.status(error.httpStatus).json({ error });
 		}
-		if (existing.activa) {
-			const error = buildError("CV_DELETE_FORBIDDEN");
-			return res.status(error.httpStatus).json({ error });
-		}
 		await cvService.deleteByUserId(auth.userId);
 		return res.status(200).json({ ok: true });
 	};
@@ -189,7 +182,10 @@ export const buildCvController = (cvService, sessionRepository) => {
 				const error = buildError("INVALID_FILE", { message: err.message });
 				return res.status(error.httpStatus).json({ error });
 			}
-			const error = buildError("INVALID_FILE");
+			const error = buildError(
+				"INVALID_FILE",
+				err?.message ? { message: err.message } : null,
+			);
 			return res.status(error.httpStatus).json({ error });
 		}
 	};
@@ -230,6 +226,8 @@ export const buildCvController = (cvService, sessionRepository) => {
 			}
 			res.setHeader("Content-Type", result.contentType || "application/pdf");
 			res.setHeader("Content-Length", result.contentLength);
+			res.setHeader("Cache-Control", "no-store");
+			res.setHeader("Pragma", "no-cache");
 			res.setHeader("Content-Disposition", "inline; filename=\"cv.pdf\"");
 			return res.send(result.buffer);
 		} catch (err) {
@@ -254,6 +252,109 @@ export const buildCvController = (cvService, sessionRepository) => {
 			return res.status(error.httpStatus).json({ error });
 		}
 		return res.status(200).json({ cv: serializeCv(updated) });
+	};
+
+	const listAttachments = async (req, res) => {
+		const auth = await getUserIdFromSession(req, sessionRepository);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const attachments = await cvService.listAttachments(auth.userId);
+		return res.status(200).json({
+			attachments: attachments.map(serializeAttachment),
+		});
+	};
+
+	const uploadAttachment = async (req, res) => {
+		const auth = await getUserIdFromSession(req, sessionRepository);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		if (!req.file) {
+			const error = buildError("FILE_REQUIRED");
+			return res.status(error.httpStatus).json({ error });
+		}
+		const tipo = resolveAttachmentType(req.body?.tipo);
+		if (!tipo) {
+			const error = buildError("INVALID_PAYLOAD", {
+				tipo: "Tipo invalido. Use CERTIFICACION o SOPORTE.",
+			});
+			return res.status(error.httpStatus).json({ error });
+		}
+		try {
+			const created = await cvService.uploadAttachment(auth.userId, req.file, {
+				tipo,
+			});
+			return res.status(200).json({ attachment: serializeAttachment(created) });
+		} catch (err) {
+			if (err?.code === "INVALID_FILE") {
+				const error = buildError("INVALID_FILE", { message: err.message });
+				return res.status(error.httpStatus).json({ error });
+			}
+			const error = buildError(
+				"INVALID_FILE",
+				err?.message ? { message: err.message } : null,
+			);
+			return res.status(error.httpStatus).json({ error });
+		}
+	};
+
+	const getAttachment = async (req, res) => {
+		const auth = await getUserIdFromSession(req, sessionRepository);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const result = await cvService.getAttachmentUrl(
+			auth.userId,
+			req.params.id,
+		);
+		if (!result) {
+			const error = buildError("ATTACHMENT_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(200).json({ url: result.url });
+	};
+
+	const getAttachmentContent = async (req, res) => {
+		const auth = await getUserIdFromSession(req, sessionRepository);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		try {
+			const result = await cvService.getAttachmentContent(
+				auth.userId,
+				req.params.id,
+			);
+			if (!result) {
+				const error = buildError("ATTACHMENT_NOT_FOUND");
+				return res.status(error.httpStatus).json({ error });
+			}
+			res.setHeader(
+				"Content-Type",
+				result.contentType || "application/octet-stream",
+			);
+			res.setHeader("Content-Length", result.contentLength);
+			res.setHeader("Cache-Control", "no-store");
+			res.setHeader("Pragma", "no-cache");
+			res.setHeader("Content-Disposition", "inline; filename=\"adjunto\"");
+			return res.send(result.buffer);
+		} catch (_err) {
+			const error = buildError("ATTACHMENT_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+	};
+
+	const deleteAttachment = async (req, res) => {
+		const auth = await getUserIdFromSession(req, sessionRepository);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const updated = await cvService.deleteAttachment(auth.userId, req.params.id);
+		if (!updated) {
+			const error = buildError("ATTACHMENT_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(200).json({ attachment: serializeAttachment(updated) });
 	};
 
 	const generateGeneratedPdf = async (req, res) => {
@@ -347,7 +448,10 @@ export const buildCvController = (cvService, sessionRepository) => {
 				const error = buildError("INVALID_FILE", { message: err.message });
 				return res.status(error.httpStatus).json({ error });
 			}
-			const error = buildError("INVALID_FILE");
+			const error = buildError(
+				"INVALID_FILE",
+				err?.message ? { message: err.message } : null,
+			);
 			return res.status(error.httpStatus).json({ error });
 		}
 	};
@@ -389,6 +493,7 @@ export const buildCvController = (cvService, sessionRepository) => {
 			res.setHeader("Content-Type", result.contentType || "image/png");
 			res.setHeader("Content-Length", result.contentLength);
 			res.setHeader("Cache-Control", "no-store");
+			res.setHeader("Pragma", "no-cache");
 			return res.send(result.buffer);
 		} catch (err) {
 			const error = buildError("FILE_NOT_FOUND");
@@ -424,6 +529,11 @@ export const buildCvController = (cvService, sessionRepository) => {
 		getCvPdf,
 		getCvPdfContent,
 		deleteCvPdf,
+		listAttachments,
+		uploadAttachment,
+		getAttachment,
+		getAttachmentContent,
+		deleteAttachment,
 		generateGeneratedPdf,
 		getGeneratedPdf,
 		getGeneratedPdfContent,
@@ -618,4 +728,12 @@ const serializeCv = (cv) => {
 		tipoDocumento: datosSensibles?.tipoDocumento ?? null,
 		numeroDocumento: datosSensibles?.numeroDocumento ?? null,
 	};
+};
+
+const serializeAttachment = (attachment) => {
+	if (!attachment) {
+		return attachment;
+	}
+	const { storageKey, storageBucket, ...rest } = attachment;
+	return rest;
 };
