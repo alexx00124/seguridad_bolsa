@@ -69,6 +69,35 @@ class UploadsAPI {
 		const response = await apiClient.delete("/cv/pdf");
 		return response.data;
 	}
+
+	async listAttachments() {
+		const response = await apiClient.get("/cv/attachments");
+		return response.data;
+	}
+
+	async uploadAttachment(file, tipo) {
+		const formData = new FormData();
+		formData.append("file", file);
+		formData.append("tipo", tipo);
+		const response = await apiClient.post("/cv/attachments", formData);
+		return response.data;
+	}
+
+	async getAttachmentContent(attachmentId) {
+		const response = await apiClient.get(
+			`/cv/attachments/${attachmentId}/download`,
+			{
+				params: { t: Date.now() },
+				responseType: "blob",
+			},
+		);
+		return response.data;
+	}
+
+	async deleteAttachment(attachmentId) {
+		const response = await apiClient.delete(`/cv/attachments/${attachmentId}`);
+		return response.data;
+	}
 }
 
 export const uploadsAPI = new UploadsAPI();
