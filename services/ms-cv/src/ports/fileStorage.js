@@ -46,4 +46,20 @@ export class FileStorage {
 	async deleteProfileImage(_key) {
 		throw new Error("Not implemented");
 	}
+
+	async uploadAttachment(_userId, _attachmentId, _file) {
+		throw new Error("Not implemented");
+	}
+
+	async getAttachmentUrl(_key) {
+		throw new Error("Not implemented");
+	}
+
+	async getAttachmentContent(_key) {
+		throw new Error("Not implemented");
+	}
+
+	async deleteAttachment(_key) {
+		throw new Error("Not implemented");
+	}
 }
