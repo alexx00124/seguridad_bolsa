@@ -1,7 +1,6 @@
 import { useEffect, useRef, useCallback } from "react";
+import { AUTH_SESSION_CONFIG } from "../utils/constants";
 
-const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
-const WARNING_TIME_MS = 2 * 60 * 1000;
 const ACTIVITY_EVENTS = [
 	"mousedown",
 	"mousemove",
@@ -16,8 +15,8 @@ export const useInactivityLogout = ({
 	onLogout,
 	onWarning,
 	onActivityRestored,
-	timeoutMs = INACTIVITY_TIMEOUT_MS,
-	warningTimeMs = WARNING_TIME_MS,
+	timeoutMs = AUTH_SESSION_CONFIG.INACTIVITY_TIMEOUT_MS,
+	warningTimeMs = AUTH_SESSION_CONFIG.WARNING_TIME_MS,
 }) => {
 	const timeoutRef = useRef(null);
 	const warningTimeoutRef = useRef(null);
