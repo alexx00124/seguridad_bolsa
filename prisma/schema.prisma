@@ -40,6 +40,24 @@ enum EstadoHojaDeVida {
 	LISTA
 }
 
+enum TipoAdjuntoCv {
+	CERTIFICACION
+	SOPORTE
+}
+
+enum EstadoAdjuntoCv {
+	SUBIDO
+	VALIDADO
+	RECHAZADO
+	ELIMINADO
+}
+
+enum AccionAuditoriaCv {
+	CREATE
+	UPDATE
+	DELETE
+}
+
 model Autenticacion {
 	id                 String             @id @default(uuid()) @db.Uuid
 	email              String             @unique
@@ -167,6 +185,8 @@ model HojaDeVida {
 
 	usuario             Autenticacion @relation(fields: [usuarioId], references: [id])
 	analisis            AnalisisCoincidencia[]
+	adjuntos            HojaDeVidaAdjunto[]
+	auditoria           HojaDeVidaAuditoria[]
 
 	@@index([usuarioId])
 	@@index([estado])
@@ -238,4 +258,40 @@ model Recomendacion {
 
 	@@index([usuarioId])
 	@@map("recomendacion")
+}
+
+model HojaDeVidaAdjunto {
+	id            String         @id @default(uuid()) @db.Uuid
+	hojaDeVidaId  String         @db.Uuid @map("hoja_de_vida_id")
+	tipo          TipoAdjuntoCv  @map("tipo")
+	estado        EstadoAdjuntoCv @default(SUBIDO) @map("estado")
+	archivoNombre String?        @map("archivo_nombre")
+	mime          String         @map("mime")
+	sizeBytes     Int            @map("size_bytes")
+	storageKey    String         @map("storage_key")
+	storageBucket String?        @map("storage_bucket")
+	creadoEn      DateTime       @default(now()) @map("creado_en")
+	actualizadoEn DateTime       @updatedAt @map("actualizado_en")
+	eliminadoEn   DateTime?      @map("eliminado_en")
+
+	hojaDeVida    HojaDeVida     @relation(fields: [hojaDeVidaId], references: [id])
+
+	@@index([hojaDeVidaId])
+	@@index([estado])
+	@@map("hoja_de_vida_adjuntos")
+}
+
+model HojaDeVidaAuditoria {
+	id           String            @id @default(uuid()) @db.Uuid
+	hojaDeVidaId String            @db.Uuid @map("hoja_de_vida_id")
+	usuarioId    String            @db.Uuid @map("usuario_id")
+	accion       AccionAuditoriaCv
+	detalle      Json?             @map("detalle")
+	creadoEn     DateTime          @default(now()) @map("creado_en")
+
+	hojaDeVida   HojaDeVida        @relation(fields: [hojaDeVidaId], references: [id])
+
+	@@index([usuarioId, creadoEn])
+	@@index([hojaDeVidaId, creadoEn])
+	@@map("hoja_de_vida_auditoria")
 }
