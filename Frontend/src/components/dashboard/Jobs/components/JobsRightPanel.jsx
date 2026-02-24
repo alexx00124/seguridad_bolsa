@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useTheme } from "../../../../hooks/useTheme.jsx";
 import { useJobAI } from "../hooks/useJobAI.js";
 
@@ -64,6 +64,7 @@ const JobsRightPanel = ({ selectedJob, onCloseDetails }) => {
 							stroke="currentColor"
 							viewBox="0 0 24 24"
 						>
+							<title>Seleccionar trabajo</title>
 							<path
 								strokeLinecap="round"
 								strokeLinejoin="round"
@@ -92,12 +93,11 @@ const JobsRightPanel = ({ selectedJob, onCloseDetails }) => {
 					{/* Tabs */}
 					<div className="flex items-center gap-2">
 						<button
+							type="button"
 							onClick={() => handleSelectTab("details")}
 							className={`px-3 py-1.5 text-sm font-medium rounded-md border transition-colors ${
 								activeTab === "details"
-									? isDark
-										? "bg-blue-900 text-blue-200 border-blue-700"
-										: "bg-blue-50 text-blue-700 border-blue-200"
+									? themeClasses.active
 									: isDark
 										? "bg-gray-800 text-gray-300 border-gray-600 hover:bg-gray-700"
 										: "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
@@ -106,12 +106,11 @@ const JobsRightPanel = ({ selectedJob, onCloseDetails }) => {
 							Detalles del Trabajo
 						</button>
 						<button
+							type="button"
 							onClick={() => handleSelectTab("ai")}
 							className={`px-3 py-1.5 text-sm font-medium rounded-md border transition-colors ${
 								activeTab === "ai"
-									? isDark
-										? "bg-indigo-900 text-indigo-200 border-indigo-700"
-										: "bg-indigo-50 text-indigo-700 border-indigo-200"
+									? themeClasses.active
 									: isDark
 										? "bg-gray-800 text-gray-300 border-gray-600 hover:bg-gray-700"
 										: "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
@@ -122,8 +121,9 @@ const JobsRightPanel = ({ selectedJob, onCloseDetails }) => {
 					</div>
 
 					<button
+						type="button"
 						onClick={onCloseDetails}
-						className={`${themeClasses.textMuted} ${themeClasses.hover} p-1`}
+						className="p-1 rounded-md text-red-600 hover:bg-red-50 hover:text-red-700"
 					>
 						<svg
 							className="w-5 h-5"
@@ -131,6 +131,7 @@ const JobsRightPanel = ({ selectedJob, onCloseDetails }) => {
 							stroke="currentColor"
 							viewBox="0 0 24 24"
 						>
+							<title>Cerrar panel</title>
 							<path
 								strokeLinecap="round"
 								strokeLinejoin="round"
@@ -230,9 +231,13 @@ const JobsRightPanel = ({ selectedJob, onCloseDetails }) => {
 
 						{/* Loading */}
 						{aiLoading && (
-							<div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4 flex items-center gap-3">
-								<div className="animate-spin rounded-full h-5 w-5 border-b-2 border-indigo-600"></div>
-								<p className="text-indigo-700 text-sm">
+							<div
+								className={`${isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"} rounded-lg p-4 flex items-center gap-3 border`}
+							>
+								<div
+									className={`animate-spin rounded-full h-5 w-5 border-b-2 ${themeClasses.accentBorder}`}
+								></div>
+								<p className={`${themeClasses.text} text-sm`}>
 									🤖 Generando descripción mejorada con IA...
 								</p>
 							</div>
@@ -248,10 +253,14 @@ const JobsRightPanel = ({ selectedJob, onCloseDetails }) => {
 						{/* Contenido IA */}
 						{aiData?.enhancedDescription && !aiLoading && (
 							<div>
-								<span className="text-sm font-medium text-indigo-600 block mb-2">
+								<span
+									className={`text-sm font-medium ${themeClasses.accentText} block mb-2`}
+								>
 									🤖 Descripción mejorada con IA
 								</span>
-								<div className="bg-indigo-50 border border-indigo-200 p-4 rounded-lg">
+								<div
+									className={`${isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"} p-4 rounded-lg border`}
+								>
 									<p className="text-gray-800 text-sm whitespace-pre-wrap leading-relaxed">
 										{aiData.enhancedDescription}
 									</p>
@@ -262,15 +271,17 @@ const JobsRightPanel = ({ selectedJob, onCloseDetails }) => {
 						{/* Metadatos IA */}
 						{aiData?.fechaProcesadoIA && !aiLoading && (
 							<div
-								className={`text-xs ${themeClasses.textSecondary} ${isDark ? "bg-gray-800" : "bg-gray-100"} p-2 rounded flex items-center gap-2`}
+								className={`text-xs ${themeClasses.textSecondary} p-2 rounded-md flex items-center gap-2 border ${themeClasses.badgeOuter}`}
 							>
 								<span>📅 Procesado:</span>
-								<span>
+								<span
+									className={`px-2 py-0.5 rounded ${themeClasses.badgeInner}`}
+								>
 									{new Date(aiData.fechaProcesadoIA).toLocaleString()}
 								</span>
 								{aiData.procesadoIA && (
 									<span
-										className={`${isDark ? "bg-green-800 text-green-300" : "bg-green-100 text-green-700"} px-2 py-0.5 rounded text-xs font-medium`}
+										className={`${themeClasses.badgeInner} px-2 py-0.5 rounded text-xs font-medium`}
 									>
 										✅ Completado
 									</span>
@@ -300,7 +311,7 @@ const JobsRightPanel = ({ selectedJob, onCloseDetails }) => {
 						href={selectedJob.url}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="w-full inline-flex justify-center items-center px-4 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+						className={`w-full inline-flex justify-center items-center px-4 py-3 border font-medium rounded-lg transition-colors ${themeClasses.button}`}
 					>
 						🔗 Ver oferta completa
 					</a>
