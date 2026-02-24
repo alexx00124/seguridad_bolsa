@@ -10,4 +10,8 @@ export class SessionRepository {
 	async revokeBySessionId(_sessionId) {
 		throw new Error("Not implemented");
 	}
+
+	async revokeByUsuarioId(_usuarioId) {
+		throw new Error("Not implemented");
+	}
 }

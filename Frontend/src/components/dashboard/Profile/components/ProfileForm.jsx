@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useTheme } from "../../../../hooks/useTheme.jsx";
 import {
 	useFormValidation,
@@ -222,11 +222,10 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 					</p>
 				</div>
 				<button
+					type="button"
 					onClick={() => setIsEditing(!isEditing)}
-					className={`px-6 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
-						isEditing
-							? `${isDark ? "text-gray-100 bg-gray-700 hover:bg-gray-600" : "text-gray-800 bg-gray-100 hover:bg-gray-200"}`
-							: `${isDark ? "text-gray-100 bg-gray-700 hover:bg-gray-600" : "text-gray-800 bg-gray-200 hover:bg-gray-300"}`
+					className={`px-6 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${
+						isEditing ? theme.buttonSecondary : theme.buttonSecondary
 					}`}
 					disabled={isSubmitting}
 				>
@@ -238,6 +237,7 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Cancelar</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
@@ -255,6 +255,7 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Editar</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
@@ -273,10 +274,14 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 			<form onSubmit={handleSubmit} className="space-y-6">
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 					<div className="space-y-2">
-						<label className={`block text-sm font-semibold ${theme.text}`}>
+						<label
+							htmlFor="primerNombre"
+							className={`block text-sm font-semibold ${theme.text}`}
+						>
 							Primer Nombre *
 						</label>
 						<input
+							id="primerNombre"
 							type="text"
 							name="primerNombre"
 							value={formData.primerNombre}
@@ -285,7 +290,7 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 							onInput={clearCustomValidity}
 							onBlur={(e) => e.target.reportValidity()}
 							disabled={!isEditing || isSubmitting}
-							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${theme.focusRing} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
 							placeholder="Ingresa tu primer nombre"
 							minLength={2}
 							maxLength={30}
@@ -295,10 +300,14 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 					</div>
 
 					<div className="space-y-2">
-						<label className={`block text-sm font-semibold ${theme.text}`}>
+						<label
+							htmlFor="segundoNombre"
+							className={`block text-sm font-semibold ${theme.text}`}
+						>
 							Segundo Nombre
 						</label>
 						<input
+							id="segundoNombre"
 							type="text"
 							name="segundoNombre"
 							value={formData.segundoNombre}
@@ -307,7 +316,7 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 							onInput={clearCustomValidity}
 							onBlur={(e) => e.target.reportValidity()}
 							disabled={!isEditing || isSubmitting}
-							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${theme.focusRing} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
 							placeholder="Ingresa tu segundo nombre (opcional)"
 							minLength={2}
 							maxLength={30}
@@ -316,10 +325,14 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 					</div>
 
 					<div className="space-y-2">
-						<label className={`block text-sm font-semibold ${theme.text}`}>
+						<label
+							htmlFor="primerApellido"
+							className={`block text-sm font-semibold ${theme.text}`}
+						>
 							Primer Apellido *
 						</label>
 						<input
+							id="primerApellido"
 							type="text"
 							name="primerApellido"
 							value={formData.primerApellido}
@@ -328,7 +341,7 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 							onInput={clearCustomValidity}
 							onBlur={(e) => e.target.reportValidity()}
 							disabled={!isEditing || isSubmitting}
-							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${theme.focusRing} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
 							placeholder="Ingresa tu primer apellido"
 							minLength={2}
 							maxLength={30}
@@ -338,10 +351,14 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 					</div>
 
 					<div className="space-y-2">
-						<label className={`block text-sm font-semibold ${theme.text}`}>
+						<label
+							htmlFor="segundoApellido"
+							className={`block text-sm font-semibold ${theme.text}`}
+						>
 							Segundo Apellido
 						</label>
 						<input
+							id="segundoApellido"
 							type="text"
 							name="segundoApellido"
 							value={formData.segundoApellido}
@@ -350,7 +367,7 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 							onInput={clearCustomValidity}
 							onBlur={(e) => e.target.reportValidity()}
 							disabled={!isEditing || isSubmitting}
-							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${theme.focusRing} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
 							placeholder="Ingresa tu segundo apellido (opcional)"
 							maxLength={30}
 							minLength={2}
@@ -359,17 +376,21 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 					</div>
 
 					<div className="space-y-2">
-						<label className={`block text-sm font-semibold ${theme.text}`}>
+						<label
+							htmlFor="tipoDocumento"
+							className={`block text-sm font-semibold ${theme.text}`}
+						>
 							Tipo de Documento *
 						</label>
 						<select
+							id="tipoDocumento"
 							name="tipoDocumento"
 							value={formData.tipoDocumento}
 							onChange={handleChange}
 							onInvalid={handleInvalid("tipoDocumento")}
 							onInput={clearCustomValidity}
 							disabled={!isEditing || isSubmitting}
-							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${theme.focusRing} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
 							required
 						>
 							<option value="CC">Cédula de Ciudadanía</option>
@@ -381,10 +402,14 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 					</div>
 
 					<div className="space-y-2">
-						<label className={`block text-sm font-semibold ${theme.text}`}>
+						<label
+							htmlFor="numeroDocumento"
+							className={`block text-sm font-semibold ${theme.text}`}
+						>
 							Número de Documento *
 						</label>
 						<input
+							id="numeroDocumento"
 							type="text"
 							name="numeroDocumento"
 							value={formData.numeroDocumento}
@@ -393,7 +418,7 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 							onInput={clearCustomValidity}
 							onBlur={(e) => e.target.reportValidity()}
 							disabled={!isEditing || isSubmitting}
-							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${isDark ? "focus:ring-gray-400" : "focus:ring-gray-500"} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
+							className={`w-full px-4 py-3 border ${theme.border} rounded-lg focus:outline-none focus:ring-2 ${theme.focusRing} focus:border-transparent transition-all duration-200 ${isDark ? "bg-gray-900 text-gray-100 disabled:bg-gray-800 disabled:text-gray-400" : "bg-white text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"}`}
 							placeholder="Ingresa tu número de documento"
 							inputMode="numeric"
 							pattern="\d*"
@@ -412,14 +437,14 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 							type="button"
 							onClick={handleCancel}
 							disabled={isSubmitting}
-							className={`px-6 py-3 text-sm font-medium ${isDark ? "text-gray-100 bg-gray-700 hover:bg-gray-600" : "text-gray-800 bg-gray-100 hover:bg-gray-200"} rounded-lg disabled:opacity-50 transition-colors duration-200`}
+							className={`px-6 py-3 text-sm font-medium rounded-lg border disabled:opacity-50 transition-colors duration-200 ${theme.buttonSecondary}`}
 						>
 							Cancelar
 						</button>
 						<button
 							type="submit"
 							disabled={isSubmitting}
-							className={`px-6 py-3 text-sm font-medium ${isDark ? "text-gray-100 bg-gray-700 hover:bg-gray-600" : "text-white bg-gray-800 hover:bg-gray-900"} rounded-lg disabled:opacity-50 flex items-center transition-colors duration-200`}
+							className={`px-6 py-3 text-sm font-medium rounded-lg border disabled:opacity-50 flex items-center transition-colors duration-200 ${theme.button}`}
 						>
 							{isSubmitting && (
 								<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
@@ -430,6 +455,7 @@ export const ProfileForm = ({ profile, onUpdate, onRefresh }) => {
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Guardar cambios</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"

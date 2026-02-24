@@ -1,9 +1,9 @@
 import express from "express";
 import { buildMatchingController } from "./matchingController.js";
 
-export const buildRoutes = (matchingService, sessionRepository) => {
+export const buildRoutes = (matchingService) => {
 	const router = express.Router();
-	const controller = buildMatchingController(matchingService, sessionRepository);
+	const controller = buildMatchingController(matchingService);
 
 	router.post("/matching", controller.create);
 	router.get("/matching/me", controller.getMyMatches);

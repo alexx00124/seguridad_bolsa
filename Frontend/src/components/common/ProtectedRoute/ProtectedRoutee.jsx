@@ -1,9 +1,18 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContextt";
-import { ROUTES } from "../../../utils/constants";
+import {
+	ROUTES,
+	getDefaultDashboardRouteBySubtype,
+	isDashboardSectionAllowed,
+} from "../../../utils/constants";
 
-export const ProtectedRoute = ({ children }) => {
-	const { isAuthenticated, loading, needsPasswordSetup } = useAuth();
+export const ProtectedRoute = ({
+	children,
+	allowedSubtypes,
+	requiredDashboardSection,
+}) => {
+	const { isAuthenticated, loading, needsPasswordSetup, studentSubtype } =
+		useAuth();
 
 	// 1) Si el contexto todavía carga la sesión
 	if (loading) {
@@ -23,6 +32,31 @@ export const ProtectedRoute = ({ children }) => {
 	// 3) Si necesita configurar contraseña, redirigir a setup
 	if (needsPasswordSetup) {
 		return <Navigate to={ROUTES.SETUP_PASSWORD} replace />;
+	}
+
+	if (
+		Array.isArray(allowedSubtypes) &&
+		allowedSubtypes.length > 0 &&
+		!allowedSubtypes.includes(studentSubtype)
+	) {
+		return (
+			<Navigate
+				to={getDefaultDashboardRouteBySubtype(studentSubtype)}
+				replace
+			/>
+		);
+	}
+
+	if (
+		requiredDashboardSection &&
+		!isDashboardSectionAllowed(studentSubtype, requiredDashboardSection)
+	) {
+		return (
+			<Navigate
+				to={getDefaultDashboardRouteBySubtype(studentSubtype)}
+				replace
+			/>
+		);
 	}
 
 	// 4) Usuario autenticado sin doble validación Google

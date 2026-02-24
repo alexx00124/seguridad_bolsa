@@ -26,6 +26,25 @@ class AuthAPI {
 		const response = await apiClient.post("/auth/register", formData);
 		return response.data;
 	}
+
+	async forgotPassword(email) {
+		const response = await apiClient.post("/auth/forgot-password", { email });
+		return response.data;
+	}
+
+	async resetPassword({ token, password, confirmPassword }) {
+		const response = await apiClient.post("/auth/reset-password", {
+			token,
+			password,
+			confirmPassword,
+		});
+		return response.data;
+	}
+
+	async keepAlive() {
+		const response = await apiClient.post("/auth/keep-alive");
+		return response.data;
+	}
 }
 
 export const authAPI = new AuthAPI();

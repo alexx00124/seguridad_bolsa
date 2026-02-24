@@ -1,31 +1,33 @@
 import { buildError } from "../../domain/recommendationErrors.js";
 import { validateRecommendationPayload } from "../../domain/recommendationValidation.js";
 
-const SESSION_PREFIX = "Session ";
+const getHeaderValue = (value) =>
+	Array.isArray(value) ? value[0] : value;
 
-const extractSessionId = (req) => {
-	const header = req.headers.authorization || "";
-	if (!header.startsWith(SESSION_PREFIX)) {
-		return null;
+const hasValidGatewaySecret = (req) => {
+	const requiredSecret = process.env.GATEWAY_AUTH_SECRET;
+	if (!requiredSecret) {
+		return true;
 	}
-	return header.slice(SESSION_PREFIX.length).trim();
+	const provided = getHeaderValue(req.headers["x-gateway-auth"]);
+	return provided === requiredSecret;
 };
 
-export const buildRecommendationController = (recommendationService, sessionRepository) => {
-	const getSession = async (req) => {
-		const sessionId = extractSessionId(req);
-		if (!sessionId) {
-			return { error: buildError("SESSION_REQUIRED") };
-		}
-		const session = await sessionRepository.findBySessionId(sessionId);
-		if (!session || session.revocado || session.expiraEn < new Date()) {
-			return { error: buildError("SESSION_INVALID") };
-		}
-		return { session };
-	};
+const getUserIdFromHeaders = (req) => {
+	const userId = getHeaderValue(req.headers["x-user-id"]);
+	if (!userId) {
+		return { error: buildError("SESSION_REQUIRED") };
+	}
+	if (!hasValidGatewaySecret(req)) {
+		return { error: buildError("SESSION_INVALID") };
+	}
+	return { userId };
+};
+
+export const buildRecommendationController = (recommendationService) => {
 
 	const create = async (req, res) => {
-		const auth = await getSession(req);
+		const auth = getUserIdFromHeaders(req);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -36,7 +38,7 @@ export const buildRecommendationController = (recommendationService, sessionRepo
 		}
 
 		const payload = {
-			usuarioId: auth.session.usuarioId,
+			usuarioId: auth.userId,
 			analisisCoincidenciaId: req.body.analisisCoincidenciaId,
 			planEstudio: req.body.planEstudio,
 			recursos: req.body.recursos ?? null,
@@ -52,21 +54,21 @@ export const buildRecommendationController = (recommendationService, sessionRepo
 	};
 
 	const getMyRecommendations = async (req, res) => {
-		const auth = await getSession(req);
+		const auth = getUserIdFromHeaders(req);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
-		const items = await recommendationService.listByUserId(auth.session.usuarioId);
+		const items = await recommendationService.listByUserId(auth.userId);
 		return res.status(200).json({ items });
 	};
 
 	const getById = async (req, res) => {
-		const auth = await getSession(req);
+		const auth = getUserIdFromHeaders(req);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
 		const recommendation = await recommendationService.getById(req.params.id);
-		if (!recommendation || recommendation.usuarioId !== auth.session.usuarioId) {
+		if (!recommendation || recommendation.usuarioId !== auth.userId) {
 			const error = buildError("RECOMMENDATION_NOT_FOUND");
 			return res.status(error.httpStatus).json({ error });
 		}
@@ -74,7 +76,7 @@ export const buildRecommendationController = (recommendationService, sessionRepo
 	};
 
 	const update = async (req, res) => {
-		const auth = await getSession(req);
+		const auth = getUserIdFromHeaders(req);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -102,12 +104,12 @@ export const buildRecommendationController = (recommendationService, sessionRepo
 	};
 
 	const remove = async (req, res) => {
-		const auth = await getSession(req);
+		const auth = getUserIdFromHeaders(req);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
 		const existing = await recommendationService.getById(req.params.id);
-		if (!existing || existing.usuarioId !== auth.session.usuarioId) {
+		if (!existing || existing.usuarioId !== auth.userId) {
 			const error = buildError("RECOMMENDATION_NOT_FOUND");
 			return res.status(error.httpStatus).json({ error });
 		}

@@ -1,12 +1,9 @@
 import express from "express";
 import { buildRecommendationController } from "./recommendationController.js";
 
-export const buildRoutes = (recommendationService, sessionRepository) => {
+export const buildRoutes = (recommendationService) => {
 	const router = express.Router();
-	const controller = buildRecommendationController(
-		recommendationService,
-		sessionRepository
-	);
+	const controller = buildRecommendationController(recommendationService);
 
 	router.post("/recommendations", controller.create);
 	router.get("/recommendations/me", controller.getMyRecommendations);

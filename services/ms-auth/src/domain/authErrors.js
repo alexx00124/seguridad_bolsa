@@ -24,6 +24,11 @@ export const authErrors = {
 		message: "La sesion expiro o fue revocada.",
 		httpStatus: 401,
 	},
+	SESSION_INACTIVE: {
+		code: "SESSION_INACTIVE",
+		message: "La sesion fue cerrada por inactividad.",
+		httpStatus: 401,
+	},
 	USER_NOT_FOUND: {
 		code: "USER_NOT_FOUND",
 		message: "El usuario no existe.",
@@ -48,6 +53,16 @@ export const authErrors = {
 		code: "INVALID_SUBTIPO_ESTUDIANTE",
 		message: "El subtipo de estudiante es invalido.",
 		httpStatus: 400,
+	},
+	INVALID_RESET_TOKEN: {
+		code: "INVALID_RESET_TOKEN",
+		message: "El token de recuperacion es invalido o ha expirado.",
+		httpStatus: 400,
+	},
+	ACCOUNT_LOCKED: {
+		code: "ACCOUNT_LOCKED",
+		message: "Cuenta bloqueada temporalmente por múltiples intentos fallidos. Intenta de nuevo en 15 minutos.",
+		httpStatus: 423,
 	},
 };
 

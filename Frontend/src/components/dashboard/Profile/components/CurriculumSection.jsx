@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useCurriculum } from "../hooks/useCurriculum.js";
-import { useGeneratedCurriculumPdf } from "../hooks/useGeneratedCurriculumPdf.js";
 import { useTheme } from "../../../../hooks/useTheme.jsx";
 
 // Componente para visualizar PDFs de manera robusta
@@ -24,13 +23,12 @@ const PDFViewer = ({ curriculumUrl, curriculumDataUrl }) => {
 		return (
 			<div className="flex flex-col items-center justify-center h-full bg-gray-50 text-gray-500">
 				<svg
-					aria-hidden="true"
-					focusable="false"
 					className="h-12 w-12 mb-4"
 					fill="none"
 					stroke="currentColor"
 					viewBox="0 0 24 24"
 				>
+					<title>No se puede mostrar documento</title>
 					<path
 						strokeLinecap="round"
 						strokeLinejoin="round"
@@ -49,13 +47,12 @@ const PDFViewer = ({ curriculumUrl, curriculumDataUrl }) => {
 				>
 					Abrir documento
 					<svg
-						aria-hidden="true"
-						focusable="false"
 						className="ml-1 h-4 w-4"
 						fill="none"
 						stroke="currentColor"
 						viewBox="0 0 24 24"
 					>
+						<title>Abrir documento</title>
 						<path
 							strokeLinecap="round"
 							strokeLinejoin="round"
@@ -74,12 +71,11 @@ const PDFViewer = ({ curriculumUrl, curriculumDataUrl }) => {
 				<div className="absolute inset-0 flex items-center justify-center bg-gray-50">
 					<div className="flex items-center space-x-2 text-gray-500">
 						<svg
-							aria-hidden="true"
-							focusable="false"
 							className="animate-spin h-5 w-5"
 							fill="none"
 							viewBox="0 0 24 24"
 						>
+							<title>Cargando</title>
 							<circle
 								className="opacity-25"
 								cx="12"
@@ -122,22 +118,8 @@ export const CurriculumSection = () => {
 		deleteCurriculum,
 		clearError,
 	} = useCurriculum();
-	const {
-		pdfUrl: generatedPdfUrl,
-		pdfDataUrl: generatedPdfDataUrl,
-		loading: generatedLoading,
-		error: generatedError,
-		generating,
-		generatePdf,
-	} = useGeneratedCurriculumPdf();
 	const { getThemeClasses, isDark } = useTheme();
 	const theme = getThemeClasses();
-	const lightBluePanel = "border border-blue-100 bg-white rounded-lg p-4";
-	const lightPrimaryButton =
-		"bg-yellow-400 text-slate-900 hover:bg-yellow-300 disabled:opacity-50";
-	const lightSecondaryButton =
-		"bg-blue-950 text-white hover:bg-blue-900 border border-blue-900";
-	const lightDangerButton = "bg-red-600 text-white hover:bg-red-700";
 
 	const [isDeleting, setIsDeleting] = useState(false);
 
@@ -173,88 +155,6 @@ export const CurriculumSection = () => {
 
 	return (
 		<div className="space-y-6">
-			<div
-				className={`border ${isDark ? theme.border : "border-blue-100"} ${
-					isDark ? "bg-gray-800" : "bg-white"
-				} rounded-lg p-4`}
-			>
-				<div className="flex items-center justify-between gap-3">
-					<div>
-						<h4 className={`text-sm font-semibold ${theme.text}`}>
-							PDF generado
-						</h4>
-						<p className={`text-xs ${theme.textSecondary}`}>
-							Se crea con la informacion de tu hoja de vida
-						</p>
-					</div>
-					<button
-						type="button"
-						onClick={generatePdf}
-						disabled={generating || generatedLoading}
-						className={`px-3 py-2 text-xs font-medium rounded-md transition-colors ${
-							isDark
-								? "bg-gray-700 text-gray-100 hover:bg-gray-600"
-								: lightPrimaryButton
-						} disabled:opacity-50`}
-					>
-						{generating
-							? "Generando..."
-							: generatedPdfUrl
-								? "Regenerar"
-								: "Generar"}
-					</button>
-				</div>
-
-				{generatedError && (
-					<p
-						className={`mt-3 text-xs ${isDark ? "text-red-300" : "text-red-600"}`}
-					>
-						{generatedError}
-					</p>
-				)}
-
-				{generatedPdfUrl ? (
-					<div className="mt-4 space-y-3">
-						<div className="flex flex-col gap-2">
-							<a
-								href={generatedPdfDataUrl || generatedPdfUrl}
-								target="_blank"
-								rel="noopener noreferrer"
-								className={`inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-md ${
-									isDark
-										? "bg-gray-700 text-gray-100 hover:bg-gray-600"
-										: lightSecondaryButton
-								}`}
-							>
-								Ver PDF generado
-							</a>
-							<a
-								href={generatedPdfDataUrl || generatedPdfUrl}
-								download
-								className={`inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-md ${
-									isDark
-										? "bg-gray-700 text-gray-100 hover:bg-gray-600"
-										: lightSecondaryButton
-								}`}
-							>
-								Descargar
-							</a>
-						</div>
-						<div
-							className={`border ${theme.border} rounded-lg overflow-hidden h-64`}
-						>
-							<PDFViewer
-								curriculumUrl={generatedPdfUrl}
-								curriculumDataUrl={generatedPdfDataUrl}
-							/>
-						</div>
-					</div>
-				) : (
-					<p className={`mt-3 text-xs ${theme.textMuted}`}>
-						Aun no se ha generado un PDF desde tu hoja de vida.
-					</p>
-				)}
-			</div>
 			{error && (
 				<div
 					className={`p-4 rounded-lg ${isDark ? "bg-gray-700 border-gray-600" : "bg-gray-50 border-gray-200"} border`}
@@ -262,12 +162,11 @@ export const CurriculumSection = () => {
 					<div className="flex items-start">
 						<div className="flex-shrink-0">
 							<svg
-								aria-hidden="true"
-								focusable="false"
 								className={`h-5 w-5 ${isDark ? "text-gray-300" : "text-gray-700"}`}
 								viewBox="0 0 20 20"
 								fill="currentColor"
 							>
+								<title>Error</title>
 								<path
 									fillRule="evenodd"
 									d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
@@ -285,11 +184,7 @@ export const CurriculumSection = () => {
 			{curriculumUrl ? (
 				<div className="space-y-4">
 					<div
-						className={`${
-							isDark
-								? `border ${theme.border} bg-gray-800 rounded-lg p-4`
-								: lightBluePanel
-						}`}
+						className={`border ${theme.border} ${isDark ? "bg-gray-800" : "bg-gray-50"} rounded-lg p-4`}
 					>
 						<div className="flex flex-col gap-4">
 							<div className="flex items-center space-x-3">
@@ -297,13 +192,12 @@ export const CurriculumSection = () => {
 									className={`flex-shrink-0 w-10 h-10 ${isDark ? "bg-gray-700" : "bg-gray-200"} rounded-lg flex items-center justify-center`}
 								>
 									<svg
-										aria-hidden="true"
-										focusable="false"
 										className={`w-5 h-5 ${theme.text}`}
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
 									>
+										<title>Curriculum</title>
 										<path
 											strokeLinecap="round"
 											strokeLinejoin="round"
@@ -323,17 +217,13 @@ export const CurriculumSection = () => {
 							</div>
 							<div className="flex flex-col xs:flex-row gap-2">
 								<label
-									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${
-										isDark
-											? "bg-gray-700 text-gray-100 hover:bg-gray-600 focus:ring-gray-600"
-											: "bg-yellow-400 text-slate-900 hover:bg-yellow-300 focus:ring-yellow-300"
-									}`}
+									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md border cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${theme.button}`}
 								>
 									{uploading ? "Actualizando..." : "Actualizar"}
 									<input
 										type="file"
 										className="sr-only"
-										accept=".pdf"
+										accept=".pdf,.doc,.docx"
 										onChange={handleCurriculumUpload}
 										disabled={isOperationInProgress}
 									/>
@@ -341,11 +231,7 @@ export const CurriculumSection = () => {
 								<button
 									type="button"
 									onClick={handleDeleteCurriculum}
-									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${
-										isDark
-											? "bg-red-600 text-white hover:bg-red-500 focus:ring-red-500"
-											: `${lightDangerButton} focus:ring-red-500`
-									}`}
+									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md border focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${theme.buttonDanger}`}
 									disabled={isOperationInProgress}
 								>
 									{isDeleting ? "Eliminando..." : "Eliminar"}
@@ -370,13 +256,12 @@ export const CurriculumSection = () => {
 								>
 									Abrir en nueva ventana
 									<svg
-										aria-hidden="true"
-										focusable="false"
 										className="ml-1 h-4 w-4"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
 									>
+										<title>Abrir en nueva ventana</title>
 										<path
 											strokeLinecap="round"
 											strokeLinejoin="round"
@@ -409,22 +294,14 @@ export const CurriculumSection = () => {
 												href={curriculumUrl}
 												target="_blank"
 												rel="noopener noreferrer"
-												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md transition-colors ${
-													isDark
-														? "bg-gray-700 text-gray-100 hover:bg-gray-600"
-														: lightSecondaryButton
-												}`}
+												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md border transition-colors ${theme.button}`}
 											>
 												Abrir documento
 											</a>
 											<a
 												href={curriculumUrl}
 												download
-												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md transition-colors ${
-													isDark
-														? "bg-gray-700 text-gray-100 hover:bg-gray-600"
-														: lightSecondaryButton
-												}`}
+												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md border transition-colors ${theme.button}`}
 											>
 												Descargar
 											</a>
@@ -441,13 +318,12 @@ export const CurriculumSection = () => {
 						className={`border-2 border-dashed rounded-lg p-12 transition-colors ${isDark ? "border-gray-600 hover:border-gray-500" : "border-gray-300 hover:border-gray-400"}`}
 					>
 						<svg
-							aria-hidden="true"
-							focusable="false"
 							className="mx-auto h-12 w-12 text-gray-400"
 							fill="none"
 							stroke="currentColor"
 							viewBox="0 0 24 24"
 						>
+							<title>Subir curriculum</title>
 							<path
 								strokeLinecap="round"
 								strokeLinejoin="round"
@@ -466,23 +342,16 @@ export const CurriculumSection = () => {
 						</p>
 						<div className="mt-6">
 							<label
-								className={`inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm ${
-									isDark
-										? "text-gray-100 bg-gray-700 hover:bg-gray-600"
-										: "text-slate-900 bg-yellow-400 hover:bg-yellow-300"
-								} focus:outline-none focus:ring-2 focus:ring-offset-2 ${
-									isDark ? "focus:ring-gray-600" : "focus:ring-yellow-300"
-								} disabled:opacity-50 cursor-pointer`}
+								className={`inline-flex items-center px-4 py-2 border text-sm font-medium rounded-md shadow-sm ${theme.button} focus:outline-none focus:ring-2 focus:ring-offset-2 ${theme.focusRing} disabled:opacity-50 cursor-pointer`}
 							>
 								{uploading ? (
 									<>
 										<svg
-											aria-hidden="true"
-											focusable="false"
 											className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
 											fill="none"
 											viewBox="0 0 24 24"
 										>
+											<title>Subiendo</title>
 											<circle
 												className="opacity-25"
 												cx="12"
@@ -502,13 +371,12 @@ export const CurriculumSection = () => {
 								) : (
 									<>
 										<svg
-											aria-hidden="true"
-											focusable="false"
 											className="-ml-1 mr-2 h-4 w-4"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
 										>
+											<title>Seleccionar archivo</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"
@@ -522,14 +390,14 @@ export const CurriculumSection = () => {
 								<input
 									type="file"
 									className="sr-only"
-									accept=".pdf"
+									accept=".pdf,.doc,.docx"
 									onChange={handleCurriculumUpload}
 									disabled={isOperationInProgress}
 								/>
 							</label>
 						</div>
 						<p className={`mt-3 text-xs ${theme.textMuted}`}>
-							Formato: PDF • Tamaño máximo: 10MB
+							Formatos: PDF, DOC, DOCX • Tamaño máximo: 10MB
 						</p>
 					</div>
 				</div>

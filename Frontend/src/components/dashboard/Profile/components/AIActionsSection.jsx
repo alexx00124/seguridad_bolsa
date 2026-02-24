@@ -11,15 +11,13 @@ export const AIActionsSection = ({
 	setShowConfirmDialog,
 	handleAIProcess,
 	handleDelete,
-	handleSaveDraft,
-	handleMarkReady,
+	handleSubmit,
 	processWithAI,
 	setIsEditing,
 	handleRefresh,
 }) => {
 	const { getThemeClasses, isDark } = useTheme();
 	const theme = getThemeClasses();
-	const lightPrimaryBlueButton = "text-white bg-blue-950 hover:bg-blue-900";
 
 	return (
 		<>
@@ -34,21 +32,16 @@ export const AIActionsSection = ({
 							type="button"
 							onClick={handleRefresh}
 							disabled={isSubmitting}
-							className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
-								isDark
-									? "text-blue-100 bg-blue-700 hover:bg-blue-600"
-									: lightPrimaryBlueButton
-							} disabled:opacity-50 flex items-center`}
+							className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.highlightButton} disabled:opacity-50 flex items-center`}
 							title="Refrescar información del currículum"
 						>
 							<svg
-								aria-hidden="true"
-								focusable="false"
 								className="w-4 h-4 mr-2"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Refrescar</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
@@ -63,23 +56,18 @@ export const AIActionsSection = ({
 								type="button"
 								onClick={handleAIProcess}
 								disabled={isProcessingAI || isSubmitting}
-								className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
-									isDark
-										? "text-purple-100 bg-purple-700 hover:bg-purple-600 disabled:bg-purple-800 disabled:text-purple-300"
-										: "text-white bg-purple-600 hover:bg-purple-700 disabled:bg-purple-300 disabled:text-purple-500"
-								} disabled:opacity-50 flex items-center`}
+								className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.button} disabled:opacity-50 flex items-center`}
 							>
 								{isProcessingAI ? (
 									<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
 								) : (
 									<svg
-										aria-hidden="true"
-										focusable="false"
 										className="w-4 h-4 mr-2"
 										fill="none"
 										stroke="currentColor"
 										viewBox="0 0 24 24"
 									>
+										<title>Procesar con IA</title>
 										<path
 											strokeLinecap="round"
 											strokeLinejoin="round"
@@ -99,21 +87,16 @@ export const AIActionsSection = ({
 						<button
 							type="button"
 							onClick={() => setIsEditing(true)}
-							className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
-								isDark
-									? "text-gray-100 bg-gray-700 hover:bg-gray-600"
-									: lightPrimaryBlueButton
-							} flex items-center`}
+							className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.buttonSecondary} flex items-center`}
 							disabled={isSubmitting}
 						>
 							<svg
-								aria-hidden="true"
-								focusable="false"
 								className="w-4 h-4 mr-2"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Editar</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
@@ -134,25 +117,20 @@ export const AIActionsSection = ({
 				>
 					<button
 						type="button"
-						onClick={handleSaveDraft}
+						onClick={handleSubmit}
 						disabled={isSubmitting || saving}
-						className={`px-4 sm:px-6 py-3 text-sm font-medium ${
-							isDark
-								? "text-gray-100 bg-gray-700 hover:bg-gray-600"
-								: lightPrimaryBlueButton
-						} rounded-lg disabled:opacity-50 flex items-center transition-colors duration-200`}
+						className={`px-4 sm:px-6 py-3 text-sm font-medium rounded-lg border disabled:opacity-50 flex items-center transition-colors duration-200 ${theme.button}`}
 					>
 						{(isSubmitting || saving) && (
 							<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
 						)}
 						<svg
-							aria-hidden="true"
-							focusable="false"
 							className="w-4 h-4 mr-2"
 							fill="none"
 							stroke="currentColor"
 							viewBox="0 0 24 24"
 						>
+							<title>Guardar</title>
 							<path
 								strokeLinecap="round"
 								strokeLinejoin="round"
@@ -161,41 +139,10 @@ export const AIActionsSection = ({
 							/>
 						</svg>
 						<span className="hidden sm:inline">
-							{isSubmitting || saving ? "Guardando..." : "Guardar borrador"}
+							{isSubmitting || saving ? "Guardando..." : "Guardar Curriculum"}
 						</span>
 						<span className="sm:hidden">
-							{isSubmitting || saving ? "Guardando..." : "Borrador"}
-						</span>
-					</button>
-					<button
-						type="button"
-						onClick={handleMarkReady}
-						disabled={isSubmitting || saving}
-						className={`px-4 sm:px-6 py-3 text-sm font-medium ${isDark ? "text-green-100 bg-green-700 hover:bg-green-600" : "text-white bg-green-600 hover:bg-green-700"} rounded-lg disabled:opacity-50 flex items-center transition-colors duration-200`}
-					>
-						{(isSubmitting || saving) && (
-							<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-						)}
-						<svg
-							aria-hidden="true"
-							focusable="false"
-							className="w-4 h-4 mr-2"
-							fill="none"
-							stroke="currentColor"
-							viewBox="0 0 24 24"
-						>
-							<path
-								strokeLinecap="round"
-								strokeLinejoin="round"
-								strokeWidth={2}
-								d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-							/>
-						</svg>
-						<span className="hidden sm:inline">
-							{isSubmitting || saving ? "Validando..." : "Marcar lista"}
-						</span>
-						<span className="sm:hidden">
-							{isSubmitting || saving ? "Validando..." : "Lista"}
+							{isSubmitting || saving ? "Guardando..." : "Guardar"}
 						</span>
 					</button>
 					{hasCurriculum && (
@@ -203,16 +150,15 @@ export const AIActionsSection = ({
 							type="button"
 							onClick={handleDelete}
 							disabled={saving}
-							className={`px-4 sm:px-6 py-3 text-sm font-medium ${isDark ? "text-red-100 bg-red-800 hover:bg-red-700" : "text-white bg-red-600 hover:bg-red-700"} rounded-lg disabled:opacity-50 transition-colors duration-200 flex items-center`}
+							className={`px-4 sm:px-6 py-3 text-sm font-medium rounded-lg border disabled:opacity-50 transition-colors duration-200 flex items-center ${theme.buttonDanger}`}
 						>
 							<svg
-								aria-hidden="true"
-								focusable="false"
 								className="w-4 h-4 mr-2"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Eliminar</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
@@ -239,13 +185,12 @@ export const AIActionsSection = ({
 					>
 						<div className="flex items-center mb-4">
 							<svg
-								aria-hidden="true"
-								focusable="false"
 								className="w-6 h-6 text-yellow-500 mr-3"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
+								<title>Advertencia</title>
 								<path
 									strokeLinecap="round"
 									strokeLinejoin="round"
@@ -279,14 +224,14 @@ export const AIActionsSection = ({
 							<button
 								type="button"
 								onClick={() => setShowConfirmDialog(false)}
-								className={`px-4 py-2 text-sm font-medium ${isDark ? "text-gray-100 bg-gray-700 hover:bg-gray-600" : "text-gray-800 bg-gray-100 hover:bg-gray-200"} rounded-lg transition-colors duration-200`}
+								className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.buttonSecondary}`}
 							>
 								Cancelar
 							</button>
 							<button
 								type="button"
 								onClick={processWithAI}
-								className={`px-4 py-2 text-sm font-medium ${isDark ? "text-purple-100 bg-purple-700 hover:bg-purple-600" : "text-white bg-purple-600 hover:bg-purple-700"} rounded-lg transition-colors duration-200`}
+								className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.button}`}
 							>
 								Continuar con IA
 							</button>

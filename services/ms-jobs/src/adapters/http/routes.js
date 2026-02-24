@@ -1,9 +1,9 @@
 import express from "express";
 import { buildJobController } from "./jobController.js";
 
-export const buildRoutes = (jobService, sessionRepository) => {
+export const buildRoutes = (jobService) => {
 	const router = express.Router();
-	const controller = buildJobController(jobService, sessionRepository);
+	const controller = buildJobController(jobService);
 
 	router.get("/jobs", controller.list);
 	router.get("/jobs/:id", controller.getById);

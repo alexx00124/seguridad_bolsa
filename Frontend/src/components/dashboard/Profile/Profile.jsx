@@ -9,15 +9,6 @@ export const Profile = () => {
 	const { profile, error, updateProfile, refreshProfile } = useProfile();
 	const { getThemeClasses, isDark } = useTheme();
 	const theme = getThemeClasses();
-	const sectionCardClass = isDark
-		? `bg-gray-800 rounded-xl shadow-lg border ${theme.border} overflow-hidden`
-		: "bg-white rounded-xl shadow-md border border-blue-100 overflow-hidden";
-	const sectionHeaderClass = isDark
-		? `bg-gray-800 px-6 py-4 border-b ${theme.border}`
-		: "bg-blue-950 px-6 py-4 border-b border-blue-900";
-	const sectionTitleClass = `text-xl font-semibold flex items-center ${
-		isDark ? theme.text : "text-white"
-	}`;
 
 	if (error) {
 		return (
@@ -30,11 +21,11 @@ export const Profile = () => {
 					<div className="flex items-center mb-6">
 						<div className="flex-shrink-0 rounded-full p-3">
 							<svg
-								aria-hidden="true"
 								className={`h-8 w-8 ${isDark ? "text-gray-300" : "text-gray-700"}`}
 								viewBox="0 0 20 20"
 								fill="currentColor"
 							>
+								<title>Error de perfil</title>
 								<path
 									fillRule="evenodd"
 									d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
@@ -62,7 +53,9 @@ export const Profile = () => {
 	}
 
 	return (
-		<div className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-slate-100"}`}>
+		<div
+			className={`min-h-screen ${isDark ? "bg-gray-900" : "bg-transparent"}`}
+		>
 			{/* Contenido principal */}
 			<div className="w-full px-6 lg:px-10 py-8">
 				<div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
@@ -72,16 +65,22 @@ export const Profile = () => {
 							<ProfileImage />
 
 							{/* Hoja de Vida */}
-							<div className={sectionCardClass}>
-								<div className={sectionHeaderClass}>
-									<h2 className={sectionTitleClass}>
+							<div
+								className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden`}
+							>
+								<div
+									className={`${isDark ? "bg-gray-800" : theme.panelHeader} px-6 py-4 border-b ${theme.border}`}
+								>
+									<h2
+										className={`text-xl font-semibold ${isDark ? theme.text : theme.panelHeaderText} flex items-center`}
+									>
 										<svg
-											aria-hidden="true"
 											className="w-6 h-6 mr-2"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
 										>
+											<title>Hoja de vida</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"
@@ -103,16 +102,22 @@ export const Profile = () => {
 					<div className="xl:col-span-9">
 						<div className="space-y-8">
 							{/* Información Personal */}
-							<div className={sectionCardClass}>
-								<div className={sectionHeaderClass}>
-									<h2 className={sectionTitleClass}>
+							<div
+								className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden`}
+							>
+								<div
+									className={`${isDark ? "bg-gray-800" : theme.panelHeader} px-6 py-4 border-b ${theme.border}`}
+								>
+									<h2
+										className={`text-xl font-semibold ${isDark ? theme.text : theme.panelHeaderText} flex items-center`}
+									>
 										<svg
-											aria-hidden="true"
 											className="w-6 h-6 mr-2"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
 										>
+											<title>Informacion personal</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"
@@ -133,16 +138,22 @@ export const Profile = () => {
 							</div>
 
 							{/* Curriculum Escrito */}
-							<div className={sectionCardClass}>
-								<div className={sectionHeaderClass}>
-									<h2 className={sectionTitleClass}>
+							<div
+								className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl shadow-lg border ${theme.border} overflow-hidden`}
+							>
+								<div
+									className={`${isDark ? "bg-gray-800" : theme.panelHeader} px-6 py-4 border-b ${theme.border}`}
+								>
+									<h2
+										className={`text-xl font-semibold ${isDark ? theme.text : theme.panelHeaderText} flex items-center`}
+									>
 										<svg
-											aria-hidden="true"
 											className="w-6 h-6 mr-2"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
 										>
+											<title>Curriculum escrito</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"

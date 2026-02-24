@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContextt.jsx";
-import { ROUTES } from "../../../utils/constants.js";
+import { AUTH_LOGOUT_REASONS, ROUTES } from "../../../utils/constants.js";
 import { useTheme } from "../../../hooks/useTheme.jsx";
 
-export const Logout = ({ isCollapsed = false, buttonClassName = "" }) => {
+export const Logout = ({ isCollapsed = false }) => {
 	const [loading, setLoading] = useState(false);
 	const { logout, user } = useAuth();
 	const navigate = useNavigate();
@@ -42,8 +42,10 @@ export const Logout = ({ isCollapsed = false, buttonClassName = "" }) => {
 					});
 				} catch {}
 			}
-			navigate(ROUTES.HOME);
-		} catch (_error) {
+			navigate(ROUTES.AUTH, {
+				state: { reason: AUTH_LOGOUT_REASONS.MANUAL },
+			});
+		} catch {
 		} finally {
 			setLoading(false);
 		}
@@ -54,7 +56,7 @@ export const Logout = ({ isCollapsed = false, buttonClassName = "" }) => {
 			type="button"
 			onClick={handleLogout}
 			disabled={loading}
-			className={`${isCollapsed ? "p-2" : "w-full flex items-center justify-center p-3"} rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${buttonClassName || themeClasses.button}`}
+			className={`${isCollapsed ? "p-2" : "w-full flex items-center justify-center p-3"} rounded-lg border transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${themeClasses.buttonDanger}`}
 			title={isCollapsed ? "Cerrar Sesión" : undefined}
 		>
 			<svg
