@@ -10,6 +10,8 @@ import {
 const getHeaderValue = (value) =>
 	Array.isArray(value) ? value[0] : value;
 
+const SESSION_PREFIX = "Session ";
+
 const hasValidGatewaySecret = (req) => {
 	const requiredSecret = process.env.GATEWAY_AUTH_SECRET;
 	if (!requiredSecret) {
@@ -30,10 +32,41 @@ const getUserIdFromHeaders = (req) => {
 	return { userId };
 };
 
-export const buildCvController = (cvService) => {
+const getSessionIdFromAuthorization = (req) => {
+	const authorization = getHeaderValue(req.headers.authorization);
+	if (typeof authorization !== "string") {
+		return null;
+	}
+	if (!authorization.startsWith(SESSION_PREFIX)) {
+		return null;
+	}
+	const sessionId = authorization.slice(SESSION_PREFIX.length).trim();
+	return sessionId || null;
+};
+
+const getUserIdFromSession = async (req, sessionRepository) => {
+	const fromHeaders = getUserIdFromHeaders(req);
+	if (!fromHeaders.error) {
+		return fromHeaders;
+	}
+
+	const sessionId = getSessionIdFromAuthorization(req);
+	if (!sessionId) {
+		return { error: buildError("SESSION_REQUIRED") };
+	}
+
+	const session = await sessionRepository.findBySessionId(sessionId);
+	if (!session || session.revocado || session.expiraEn < new Date()) {
+		return { error: buildError("SESSION_INVALID") };
+	}
+
+	return { userId: session.usuarioId };
+};
+
+export const buildCvController = (cvService, sessionRepository) => {
 
 	const getMyCv = async (req, res) => {
-		const auth = getUserIdFromHeaders(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -46,7 +79,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const createOrUpdate = async (req, res) => {
-		const auth = getUserIdFromHeaders(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -70,7 +103,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const updateEstado = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -96,7 +129,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const updateVisibilidad = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -118,7 +151,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const deleteMyCv = async (req, res) => {
-		const auth = getUserIdFromHeaders(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -136,7 +169,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const uploadCvPdf = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -162,7 +195,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const getCvPdf = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -180,7 +213,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const getCvPdfContent = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -206,7 +239,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const deleteCvPdf = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -224,7 +257,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const generateGeneratedPdf = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -246,7 +279,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const getGeneratedPdf = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -264,7 +297,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const getGeneratedPdfContent = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -294,7 +327,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const uploadProfileImage = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -320,7 +353,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const getProfileImage = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -338,7 +371,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const getProfileImageContent = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
@@ -364,7 +397,7 @@ export const buildCvController = (cvService) => {
 	};
 
 	const deleteProfileImage = async (req, res) => {
-		const auth = await getUserIdFromSession(req);
+		const auth = await getUserIdFromSession(req, sessionRepository);
 		if (auth.error) {
 			return res.status(auth.error.httpStatus).json({ error: auth.error });
 		}
