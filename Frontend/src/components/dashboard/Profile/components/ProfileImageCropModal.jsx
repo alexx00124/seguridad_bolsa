@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import Cropper from "react-easy-crop";
 import { getCroppedImage } from "../utils/cropImage.js";
 
+const DEFAULT_OUTPUT_SIZE = 512;
+
 export const ProfileImageCropModal = ({
 	file,
 	onCancel,
@@ -38,7 +40,12 @@ export const ProfileImageCropModal = ({
 	const handleSave = async () => {
 		setError(null);
 		try {
-			const blob = await getCroppedImage(file, croppedAreaPixels, 0, 512);
+			const blob = await getCroppedImage(
+				file,
+				croppedAreaPixels,
+				0,
+				DEFAULT_OUTPUT_SIZE,
+			);
 			await onSave(blob);
 		} catch (err) {
 			setError(err?.message || "No se pudo recortar la imagen.");

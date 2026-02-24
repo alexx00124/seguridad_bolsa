@@ -1,8 +1,12 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "../../../../hooks/useAuth.js";
 import { useProfileImage } from "../hooks/useProfileImage.js";
-import { BASE_URL } from "../../../../../config/axiosSetup.js";
+import { uploadsAPI } from "../api/uploads.api.js";
 import { useTheme } from "../../../../hooks/useTheme.jsx";
+import { ProfileImageCropModal } from "./ProfileImageCropModal.jsx";
+
+const MAX_RAW_IMAGE_SIZE = 10 * 1024 * 1024;
+const MAX_UPLOAD_IMAGE_SIZE = 2 * 1024 * 1024;
 
 // Utilidades de caché por sesión
 const getSessionCache = (key) => {
@@ -28,6 +32,7 @@ const ProfileImage = ({ size = 200 }) => {
 	const [imageUrl, setImageUrl] = useState(null);
 	const [imageLoading, setImageLoading] = useState(true);
 	const [imageError, setImageError] = useState(null);
+	const [selectedFile, setSelectedFile] = useState(null);
 	const fileInputRef = useRef(null);
 	const { user } = useAuth();
 	const { uploading, error, uploadImage, deleteImage, clearError } =
@@ -49,12 +54,12 @@ const ProfileImage = ({ size = 200 }) => {
 			setImageLoading(false);
 			return;
 		}
+		const cacheKey = `bolsa_empleo_profile_image_${userId}`;
 
 		try {
 			setImageLoading(true);
 			setImageError(null);
 			// Usar caché de sesión si existe (dataURL o redirect URL)
-			const cacheKey = `bolsa_empleo_profile_image_${userId}`;
 			const cached = getSessionCache(cacheKey);
 			if (cached?.dataUrl) {
 				setImageUrl(cached.dataUrl);
@@ -66,43 +71,21 @@ const ProfileImage = ({ size = 200 }) => {
 				return;
 			}
 
-			const response = await fetch(
-				`${BASE_URL}/uploads/profile-image/${userId}`,
-				{
-					method: "GET",
-					credentials: "include", // CRÍTICO: Incluir cookies de autenticación
-					headers: {
-						Accept: "image/*",
-					},
-				},
-			);
-
-			if (response.ok) {
-				// Verificar si es una redirección (Google Photos)
-				if (response.redirected) {
-					setImageUrl(response.url);
-					setSessionCache(cacheKey, {
-						url: response.url,
-						type: "redirect",
-						timestamp: Date.now(),
-					});
-				} else {
-					// Es un stream de Google Drive, convertir a dataURL para persistir en sesión incluso tras recarga
-					const blob = await response.blob();
-					const dataUrl = await new Promise((resolve, reject) => {
-						const reader = new FileReader();
-						reader.onloadend = () => resolve(reader.result);
-						reader.onerror = reject;
-						reader.readAsDataURL(blob);
-					});
-					setImageUrl(dataUrl);
-					setSessionCache(cacheKey, {
-						dataUrl,
-						type: "dataurl",
-						timestamp: Date.now(),
-					});
-				}
-			} else if (response.status === 404) {
+			const blob = await uploadsAPI.getProfileImageContent();
+			if (blob && blob.size > 0) {
+				const dataUrl = await new Promise((resolve, reject) => {
+					const reader = new FileReader();
+					reader.onloadend = () => resolve(reader.result);
+					reader.onerror = reject;
+					reader.readAsDataURL(blob);
+				});
+				setImageUrl(dataUrl);
+				setSessionCache(cacheKey, {
+					dataUrl,
+					type: "dataurl",
+					timestamp: Date.now(),
+				});
+			} else {
 				setImageError("Imagen no encontrada");
 				setSessionCache(cacheKey, {
 					url: null,
@@ -110,14 +93,22 @@ const ProfileImage = ({ size = 200 }) => {
 					type: "none",
 					timestamp: Date.now(),
 				});
-			} else if (response.status === 403) {
-				setImageError("No autorizado - Inicia sesión");
-			} else {
-				setImageError(`Error del servidor: ${response.status}`);
 			}
 		} catch (err) {
 			console.error("Error cargando imagen:", err);
-			setImageError("Error de conexión");
+			if (err.response?.status === 404) {
+				setImageError("Imagen no encontrada");
+				setSessionCache(cacheKey, {
+					url: null,
+					dataUrl: null,
+					type: "none",
+					timestamp: Date.now(),
+				});
+			} else if (err.response?.status === 401 || err.response?.status === 403) {
+				setImageError("No autorizado - Inicia sesión");
+			} else {
+				setImageError("Error de conexión");
+			}
 		} finally {
 			setImageLoading(false);
 		}
@@ -145,25 +136,44 @@ const ProfileImage = ({ size = 200 }) => {
 		};
 	}, [imageUrl]);
 
+	const validateImageType = (file) => {
+		const allowedTypes = ["image/jpeg", "image/png"];
+		if (!allowedTypes.includes(file.type)) {
+			throw new Error(
+				"Tipo de archivo no permitido. Solo se permiten: JPEG, JPG, PNG",
+			);
+		}
+	};
+
 	const handleFileSelect = (event) => {
-		const file = event.target.files[0];
-		if (file) {
-			handleUpload(file);
+		const file = event.target.files?.[0];
+		event.target.value = "";
+
+		if (!file) {
+			return;
+		}
+
+		try {
+			validateImageType(file);
+			if (file.size > MAX_RAW_IMAGE_SIZE) {
+				throw new Error(
+					"La imagen original es muy grande. Tamaño máximo permitido: 10MB",
+				);
+			}
+			clearError();
+			setSelectedFile(file);
+		} catch (validationError) {
+			alert(validationError.message);
 		}
 	};
 
 	const handleUpload = async (file) => {
-		// Validaciones básicas según especificaciones del backend
-		const allowedTypes = ["image/jpeg", "image/png"];
-		if (!allowedTypes.includes(file.type)) {
-			alert("Tipo de archivo no permitido. Solo se permiten: JPEG, JPG, PNG");
-			return;
-		}
+		validateImageType(file);
 
-		if (file.size > 2 * 1024 * 1024) {
-			// 2MB
-			alert("El archivo es demasiado grande. Tamaño máximo permitido: 2MB");
-			return;
+		if (file.size > MAX_UPLOAD_IMAGE_SIZE) {
+			throw new Error(
+				"La imagen procesada supera 2MB. Reduce el zoom o usa una foto más liviana.",
+			);
 		}
 
 		clearError();
@@ -175,6 +185,18 @@ const ProfileImage = ({ size = 200 }) => {
 			removeSessionCache(`bolsa_empleo_profile_image_${userId}`);
 			await loadProfileImage();
 		}
+	};
+
+	const handleSaveCroppedImage = async (blob) => {
+		const file = new File([blob], `profile-${Date.now()}.jpg`, {
+			type: "image/jpeg",
+		});
+		await handleUpload(file);
+		setSelectedFile(null);
+	};
+
+	const handleCancelCrop = () => {
+		setSelectedFile(null);
 	};
 
 	const handleDelete = async () => {
@@ -411,10 +433,20 @@ const ProfileImage = ({ size = 200 }) => {
 					/>
 
 					<p className={`text-xs ${theme.textMuted} mt-4`}>
-						Formatos soportados: JPEG, PNG. Máximo 2MB.
+						Formatos soportados: JPEG, PNG. Se recortan y ajustan antes de
+						subir.
 					</p>
 				</div>
 			</div>
+
+			{selectedFile && (
+				<ProfileImageCropModal
+					file={selectedFile}
+					onCancel={handleCancelCrop}
+					onSave={handleSaveCroppedImage}
+					isProcessing={uploading}
+				/>
+			)}
 		</div>
 	);
 };
