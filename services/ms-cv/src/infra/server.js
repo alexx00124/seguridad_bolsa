@@ -1,6 +1,8 @@
 import "dotenv/config";
 import express from "express";
 import { prisma } from "../adapters/prismaClient.js";
+import { PrismaCvAttachmentRepository } from "../adapters/prismaCvAttachmentRepository.js";
+import { PrismaCvAuditRepository } from "../adapters/prismaCvAuditRepository.js";
 import { PrismaCvRepository } from "../adapters/prismaCvRepository.js";
 import { PrismaSessionRepository } from "../adapters/prismaSessionRepository.js";
 import { PdfCvExtractor } from "../adapters/pdfCvExtractor.js";
@@ -15,11 +17,20 @@ const app = express();
 app.use(express.json());
 
 const cvRepository = new PrismaCvRepository(prisma);
+const cvAttachmentRepository = new PrismaCvAttachmentRepository(prisma);
+const cvAuditRepository = new PrismaCvAuditRepository(prisma);
 const sessionRepository = new PrismaSessionRepository(prisma);
 const fileStorage = new S3FileStorage();
 const cvExtractor = new PdfCvExtractor();
 const pdfRenderer = new PdfKitRenderer();
-const cvService = new CvService(cvRepository, fileStorage, cvExtractor, pdfRenderer);
+const cvService = new CvService(
+	cvRepository,
+	fileStorage,
+	cvExtractor,
+	pdfRenderer,
+	cvAttachmentRepository,
+	cvAuditRepository,
+);
 
 app.use(buildRoutes(cvService, sessionRepository));
 
