@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useCurriculum } from "../hooks/useCurriculum.js";
 import { useTheme } from "../../../../hooks/useTheme.jsx";
 
@@ -28,6 +28,7 @@ const PDFViewer = ({ curriculumUrl, curriculumDataUrl }) => {
 					stroke="currentColor"
 					viewBox="0 0 24 24"
 				>
+					<title>No se puede mostrar documento</title>
 					<path
 						strokeLinecap="round"
 						strokeLinejoin="round"
@@ -51,6 +52,7 @@ const PDFViewer = ({ curriculumUrl, curriculumDataUrl }) => {
 						stroke="currentColor"
 						viewBox="0 0 24 24"
 					>
+						<title>Abrir documento</title>
 						<path
 							strokeLinecap="round"
 							strokeLinejoin="round"
@@ -73,6 +75,7 @@ const PDFViewer = ({ curriculumUrl, curriculumDataUrl }) => {
 							fill="none"
 							viewBox="0 0 24 24"
 						>
+							<title>Cargando</title>
 							<circle
 								className="opacity-25"
 								cx="12"
@@ -163,6 +166,7 @@ export const CurriculumSection = () => {
 								viewBox="0 0 20 20"
 								fill="currentColor"
 							>
+								<title>Error</title>
 								<path
 									fillRule="evenodd"
 									d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
@@ -193,6 +197,7 @@ export const CurriculumSection = () => {
 										stroke="currentColor"
 										viewBox="0 0 24 24"
 									>
+										<title>Curriculum</title>
 										<path
 											strokeLinecap="round"
 											strokeLinejoin="round"
@@ -212,7 +217,7 @@ export const CurriculumSection = () => {
 							</div>
 							<div className="flex flex-col xs:flex-row gap-2">
 								<label
-									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600 focus:ring-gray-600" : "bg-gray-800 text-white hover:bg-gray-900 focus:ring-gray-400"}`}
+									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md border cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${theme.button}`}
 								>
 									{uploading ? "Actualizando..." : "Actualizar"}
 									<input
@@ -224,8 +229,9 @@ export const CurriculumSection = () => {
 									/>
 								</label>
 								<button
+									type="button"
 									onClick={handleDeleteCurriculum}
-									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${isDark ? "bg-red-600 text-white hover:bg-red-500 focus:ring-red-500" : "bg-red-600 text-white hover:bg-red-700 focus:ring-red-500"}`}
+									className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md border focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition-colors ${theme.buttonDanger}`}
 									disabled={isOperationInProgress}
 								>
 									{isDeleting ? "Eliminando..." : "Eliminar"}
@@ -255,6 +261,7 @@ export const CurriculumSection = () => {
 										stroke="currentColor"
 										viewBox="0 0 24 24"
 									>
+										<title>Abrir en nueva ventana</title>
 										<path
 											strokeLinecap="round"
 											strokeLinejoin="round"
@@ -269,7 +276,7 @@ export const CurriculumSection = () => {
 							<div
 								className={`w-full h-96 border ${theme.border} rounded-lg overflow-hidden`}
 							>
-								{(curriculumMimeType && curriculumMimeType.includes("pdf")) ||
+								{curriculumMimeType?.includes("pdf") ||
 								/\.pdf(\?|$)/i.test(curriculumUrl) ? (
 									<PDFViewer
 										curriculumUrl={curriculumUrl}
@@ -287,14 +294,14 @@ export const CurriculumSection = () => {
 												href={curriculumUrl}
 												target="_blank"
 												rel="noopener noreferrer"
-												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md transition-colors ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-gray-800 text-white hover:bg-gray-900"}`}
+												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md border transition-colors ${theme.button}`}
 											>
 												Abrir documento
 											</a>
 											<a
 												href={curriculumUrl}
 												download
-												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md transition-colors ${isDark ? "bg-gray-700 text-gray-100 hover:bg-gray-600" : "bg-gray-800 text-white hover:bg-gray-900"}`}
+												className={`flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 shadow-sm text-sm leading-4 font-medium rounded-md border transition-colors ${theme.button}`}
 											>
 												Descargar
 											</a>
@@ -316,6 +323,7 @@ export const CurriculumSection = () => {
 							stroke="currentColor"
 							viewBox="0 0 24 24"
 						>
+							<title>Subir curriculum</title>
 							<path
 								strokeLinecap="round"
 								strokeLinejoin="round"
@@ -334,7 +342,7 @@ export const CurriculumSection = () => {
 						</p>
 						<div className="mt-6">
 							<label
-								className={`inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm ${isDark ? "text-gray-100 bg-gray-700 hover:bg-gray-600" : "text-white bg-gray-800 hover:bg-gray-900"} focus:outline-none focus:ring-2 focus:ring-offset-2 ${isDark ? "focus:ring-gray-600" : "focus:ring-gray-400"} disabled:opacity-50 cursor-pointer`}
+								className={`inline-flex items-center px-4 py-2 border text-sm font-medium rounded-md shadow-sm ${theme.button} focus:outline-none focus:ring-2 focus:ring-offset-2 ${theme.focusRing} disabled:opacity-50 cursor-pointer`}
 							>
 								{uploading ? (
 									<>
@@ -343,6 +351,7 @@ export const CurriculumSection = () => {
 											fill="none"
 											viewBox="0 0 24 24"
 										>
+											<title>Subiendo</title>
 											<circle
 												className="opacity-25"
 												cx="12"
@@ -367,6 +376,7 @@ export const CurriculumSection = () => {
 											stroke="currentColor"
 											viewBox="0 0 24 24"
 										>
+											<title>Seleccionar archivo</title>
 											<path
 												strokeLinecap="round"
 												strokeLinejoin="round"
