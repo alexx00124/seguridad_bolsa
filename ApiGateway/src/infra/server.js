@@ -47,7 +47,7 @@ app.use(
 		},
 		methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 		allowedHeaders: ["Content-Type", "Authorization"],
-		credentials: false,
+		credentials: true,
 	})
 );
 
@@ -132,4 +132,3 @@ app.use((req, res) => {
 app.listen(PORT, () => {
 	console.log(`api-gateway escuchando en puerto ${PORT}`);
 });
-
