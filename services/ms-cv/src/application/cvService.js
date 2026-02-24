@@ -1,13 +1,22 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const PDF_TEMPLATE_VERSION = "v4";
 
 export class CvService {
-	constructor(cvRepository, fileStorage, cvExtractor, pdfRenderer) {
+	constructor(
+		cvRepository,
+		fileStorage,
+		cvExtractor,
+		pdfRenderer,
+		cvAttachmentRepository,
+		cvAuditRepository,
+	) {
 		this.cvRepository = cvRepository;
 		this.fileStorage = fileStorage;
 		this.cvExtractor = cvExtractor;
 		this.pdfRenderer = pdfRenderer;
+		this.cvAttachmentRepository = cvAttachmentRepository;
+		this.cvAuditRepository = cvAuditRepository;
 	}
 
 	async getByUserId(userId) {
@@ -19,36 +28,71 @@ export class CvService {
 		if (existing) {
 			const mergedPayload = mergeDatosSensibles(existing, payload);
 			if (existing.eliminadoEn) {
-				return this.cvRepository.restoreByUserId(userId, mergedPayload);
+				const restored = await this.cvRepository.restoreByUserId(
+					userId,
+					mergedPayload,
+				);
+				await this.recordAudit("UPDATE", userId, restored, {
+					operation: "RESTORE",
+					fields: Object.keys(payload || {}),
+				});
+				return restored;
 			}
-			return this.cvRepository.updateByUserId(userId, mergedPayload);
+			const updated = await this.cvRepository.updateByUserId(
+				userId,
+				mergedPayload,
+			);
+			await this.recordAudit("UPDATE", userId, updated, {
+				operation: "UPDATE",
+				fields: Object.keys(payload || {}),
+			});
+			return updated;
 		}
-		return this.cvRepository.create({
+		const created = await this.cvRepository.create({
 			usuarioId: userId,
 			estado: "BORRADOR",
 			visibleEmpresas: false,
 			activa: true,
 			...payload,
 		});
+		await this.recordAudit("CREATE", userId, created, {
+			operation: "CREATE",
+			fields: Object.keys(payload || {}),
+		});
+		return created;
 	}
 
 	async updateEstado(userId, estado) {
-		return this.cvRepository.updateEstadoByUserId(userId, estado);
+		const updated = await this.cvRepository.updateEstadoByUserId(userId, estado);
+		await this.recordAudit("UPDATE", userId, updated, {
+			operation: "UPDATE_ESTADO",
+			estado,
+		});
+		return updated;
 	}
 
 	async updateVisibilidad(userId, visibleEmpresas) {
-		return this.cvRepository.updateVisibilidadByUserId(
+		const updated = await this.cvRepository.updateVisibilidadByUserId(
 			userId,
 			visibleEmpresas,
 		);
+		await this.recordAudit("UPDATE", userId, updated, {
+			operation: "UPDATE_VISIBILIDAD",
+			visibleEmpresas,
+		});
+		return updated;
 	}
 
 	async deleteByUserId(userId) {
-		return this.cvRepository.softDeleteByUserId(userId);
+		const deleted = await this.cvRepository.softDeleteByUserId(userId);
+		await this.recordAudit("DELETE", userId, deleted, {
+			operation: "DELETE",
+		});
+		return deleted;
 	}
 
 	async uploadCvPdf(userId, file) {
-		const existing = await this.cvRepository.findByUserId(userId);
+		const existing = await this.cvRepository.findByUserIdIncludingDeleted(userId);
 		if (!existing) {
 			await this.cvRepository.create({
 				usuarioId: userId,
@@ -56,6 +100,8 @@ export class CvService {
 				visibleEmpresas: false,
 				activa: true,
 			});
+		} else if (existing.eliminadoEn) {
+			await this.cvRepository.restoreByUserId(userId, {});
 		}
 		const result = await this.fileStorage.uploadCvPdf(userId, file);
 		const extracted = await this.cvExtractor.extractFromPdf(file?.buffer);
@@ -63,12 +109,16 @@ export class CvService {
 			existing || (await this.cvRepository.findByUserId(userId)),
 			extracted,
 		);
-		return this.cvRepository.updateByUserId(userId, {
+		const updated = await this.cvRepository.updateByUserId(userId, {
 			...merged,
 			cvPdfKey: result.key,
 			cvPdfMime: result.mime,
 			cvPdfSize: result.size,
 		});
+		await this.recordAudit("UPDATE", userId, updated, {
+			operation: "UPLOAD_CV_PDF",
+		});
+		return updated;
 	}
 
 	async getCvPdfUrl(userId) {
@@ -95,11 +145,15 @@ export class CvService {
 			return null;
 		}
 		await this.fileStorage.deleteCvPdf(cv.cvPdfKey);
-		return this.cvRepository.updateByUserId(userId, {
+		const updated = await this.cvRepository.updateByUserId(userId, {
 			cvPdfKey: null,
 			cvPdfMime: null,
 			cvPdfSize: null,
 		});
+		await this.recordAudit("UPDATE", userId, updated, {
+			operation: "DELETE_CV_PDF",
+		});
+		return updated;
 	}
 
 	async generateCvPdf(userId) {
@@ -108,7 +162,7 @@ export class CvService {
 			return null;
 		}
 		const includeSensitive = !cv.visibleEmpresas;
-		const snapshot = buildPdfSnapshot(cv, includeSensitive);
+	const snapshot = buildPdfSnapshot(cv, includeSensitive);
 		const hash = hashSnapshot(snapshot);
 		if (cv.generatedPdfKey && cv.generatedPdfHash === hash) {
 			return { cv, cached: true };
@@ -170,7 +224,7 @@ export class CvService {
 	}
 
 	async uploadProfileImage(userId, file) {
-		const existing = await this.cvRepository.findByUserId(userId);
+		const existing = await this.cvRepository.findByUserIdIncludingDeleted(userId);
 		if (!existing) {
 			await this.cvRepository.create({
 				usuarioId: userId,
@@ -178,13 +232,19 @@ export class CvService {
 				visibleEmpresas: false,
 				activa: true,
 			});
+		} else if (existing.eliminadoEn) {
+			await this.cvRepository.restoreByUserId(userId, {});
 		}
 		const result = await this.fileStorage.uploadProfileImage(userId, file);
-		return this.cvRepository.updateByUserId(userId, {
+		const updated = await this.cvRepository.updateByUserId(userId, {
 			profileImageKey: result.key,
 			profileImageMime: result.mime,
 			profileImageSize: result.size,
 		});
+		await this.recordAudit("UPDATE", userId, updated, {
+			operation: "UPLOAD_PROFILE_IMAGE",
+		});
+		return updated;
 	}
 
 	async getProfileImageUrl(userId) {
@@ -211,19 +271,154 @@ export class CvService {
 			return null;
 		}
 		await this.fileStorage.deleteProfileImage(cv.profileImageKey);
-		return this.cvRepository.updateByUserId(userId, {
+		const updated = await this.cvRepository.updateByUserId(userId, {
 			profileImageKey: null,
 			profileImageMime: null,
 			profileImageSize: null,
 		});
+		await this.recordAudit("UPDATE", userId, updated, {
+			operation: "DELETE_PROFILE_IMAGE",
+		});
+		return updated;
+	}
+
+	async listAttachments(userId) {
+		if (!this.cvAttachmentRepository) {
+			return [];
+		}
+		return this.cvAttachmentRepository.findByUserId(userId);
+	}
+
+	async uploadAttachment(userId, file, payload = {}) {
+		if (!this.cvAttachmentRepository) {
+			return null;
+		}
+		const existing = await this.cvRepository.findByUserIdIncludingDeleted(userId);
+		let cv;
+		if (!existing) {
+			cv = await this.cvRepository.create({
+				usuarioId: userId,
+				estado: "BORRADOR",
+				visibleEmpresas: false,
+				activa: true,
+			});
+		} else if (existing.eliminadoEn) {
+			cv = await this.cvRepository.restoreByUserId(userId, {});
+		} else {
+			cv = existing;
+		}
+
+		const attachmentId = randomUUID();
+		let stored = null;
+		try {
+			stored = await this.fileStorage.uploadAttachment(
+				userId,
+				attachmentId,
+				file,
+			);
+			const created = await this.cvAttachmentRepository.create({
+				id: attachmentId,
+				hojaDeVidaId: cv.id,
+				tipo: payload.tipo,
+				estado: "SUBIDO",
+				archivoNombre: stored.originalName,
+				mime: stored.mime,
+				sizeBytes: stored.size,
+				storageKey: stored.key,
+				storageBucket: null,
+			});
+			await this.recordAudit("UPDATE", userId, cv, {
+				operation: "ATTACHMENT_UPLOAD",
+				attachmentId,
+				tipo: payload.tipo,
+			});
+			return created;
+		} catch (error) {
+			if (stored?.key) {
+				try {
+					await this.fileStorage.deleteAttachment(stored.key);
+				} catch (_err) {}
+			}
+			throw error;
+		}
+	}
+
+	async getAttachmentUrl(userId, attachmentId) {
+		if (!this.cvAttachmentRepository) {
+			return null;
+		}
+		const attachment = await this.cvAttachmentRepository.findByIdForUser(
+			userId,
+			attachmentId,
+		);
+		if (!attachment) {
+			return null;
+		}
+		const url = await this.fileStorage.getAttachmentUrl(attachment.storageKey);
+		return { url, attachment };
+	}
+
+	async getAttachmentContent(userId, attachmentId) {
+		if (!this.cvAttachmentRepository) {
+			return null;
+		}
+		const attachment = await this.cvAttachmentRepository.findByIdForUser(
+			userId,
+			attachmentId,
+		);
+		if (!attachment) {
+			return null;
+		}
+		const content = await this.fileStorage.getAttachmentContent(
+			attachment.storageKey,
+		);
+		return { ...content, attachment };
+	}
+
+	async deleteAttachment(userId, attachmentId) {
+		if (!this.cvAttachmentRepository) {
+			return null;
+		}
+		const attachment = await this.cvAttachmentRepository.findByIdForUser(
+			userId,
+			attachmentId,
+		);
+		if (!attachment) {
+			return null;
+		}
+		await this.fileStorage.deleteAttachment(attachment.storageKey);
+		const updated = await this.cvAttachmentRepository.markDeleted(attachmentId);
+		await this.recordAudit("UPDATE", userId, { id: attachment.hojaDeVidaId }, {
+			operation: "ATTACHMENT_DELETE",
+			attachmentId,
+		});
+		return updated;
+	}
+
+	async recordAudit(action, userId, cv, details = null) {
+		if (!this.cvAuditRepository?.createEvent || !cv?.id) {
+			return;
+		}
+		try {
+			await this.cvAuditRepository.createEvent({
+				usuarioId: userId,
+				hojaDeVidaId: cv.id,
+				accion: action,
+				detalle: details,
+			});
+		} catch (error) {
+			console.error("CV AUDIT ERROR:", error);
+		}
 	}
 }
 
-const buildPdfSnapshot = (cv, _includeSensitive) => {
-	const datosSensibles = {
-		tipoDocumento: cv?.datosSensibles?.tipoDocumento ?? null,
-		numeroDocumento: cv?.datosSensibles?.numeroDocumento ?? null,
-	};
+const buildPdfSnapshot = (cv, includeSensitive) => {
+	const datosSensibles = includeSensitive
+		? {
+			tipoDocumento: cv?.datosSensibles?.tipoDocumento ?? null,
+			numeroDocumento: cv?.datosSensibles?.numeroDocumento ?? null,
+		}
+		: null;
 	return {
 		templateVersion: PDF_TEMPLATE_VERSION,
 		fullName: buildFullName(cv),
