@@ -59,6 +59,36 @@ export const cvErrors = {
 		message: "No se pudo generar el PDF.",
 		httpStatus: 500,
 	},
+	CV_ANALYSIS_INVALID_SOURCE: {
+		code: "CV_ANALYSIS_INVALID_SOURCE",
+		message: "La fuente de analisis es invalida.",
+		httpStatus: 400,
+	},
+	CV_ANALYSIS_NOT_FOUND: {
+		code: "CV_ANALYSIS_NOT_FOUND",
+		message: "Analisis de CV no encontrado.",
+		httpStatus: 404,
+	},
+	CV_ANALYSIS_LIMIT_EXCEEDED: {
+		code: "CV_ANALYSIS_LIMIT_EXCEEDED",
+		message: "Se alcanzo el limite diario de analisis.",
+		httpStatus: 429,
+	},
+	CV_ANALYSIS_IN_PROGRESS: {
+		code: "CV_ANALYSIS_IN_PROGRESS",
+		message: "Ya existe un analisis en proceso para esta fuente.",
+		httpStatus: 409,
+	},
+	CV_PDF_NOT_FOUND: {
+		code: "CV_PDF_NOT_FOUND",
+		message: "No existe un PDF cargado para analizar.",
+		httpStatus: 404,
+	},
+	CV_ANALYSIS_FAILED: {
+		code: "CV_ANALYSIS_FAILED",
+		message: "No fue posible completar el analisis de CV.",
+		httpStatus: 500,
+	},
 };
 
 export const buildError = (errorKey, details = null) => {
