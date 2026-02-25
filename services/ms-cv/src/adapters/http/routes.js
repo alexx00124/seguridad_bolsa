@@ -26,6 +26,12 @@ export const buildRoutes = (cvService, sessionRepository) => {
 	router.patch("/cv/estado", controller.updateEstado);
 	router.patch("/cv/visibilidad", controller.updateVisibilidad);
 	router.delete("/cv", controller.deleteMyCv);
+	router.post("/cv/analysis", controller.createAnalysis);
+	router.get("/cv/analysis/latest", controller.getLatestAnalysis);
+	router.get("/cv/analysis/history", controller.getAnalysisHistory);
+	router.get("/cv/analysis/limits/me", controller.getAnalysisLimits);
+	router.get("/cv/analysis/:analysisId", controller.getAnalysisById);
+	router.post("/cv/analysis/:analysisId/rerun", controller.rerunAnalysis);
 
 	router.post("/cv/pdf", uploadPdf.single("file"), controller.uploadCvPdf);
 	router.get("/cv/pdf", controller.getCvPdf);
