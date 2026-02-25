@@ -1,9 +1,11 @@
 import { buildError } from "../../domain/cvErrors.js";
 import {
 	validateCvEstadoPayload,
+	validateCvAnalysisPayload,
 	validateCvPayload,
 	validateCvReady,
 	validateCvVisibilidadPayload,
+	normalizeAnalysisSource,
 } from "../../domain/cvValidation.js";
 
 const getHeaderValue = (value) =>
@@ -519,6 +521,126 @@ export const buildCvController = (cvService, sessionRepository) => {
 		return res.status(200).json({ cv: serializeCv(updated) });
 	};
 
+	const createAnalysis = async (req, res) => {
+		const auth = await getUserIdFromSession(req, sessionRepository);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const validation = validateCvAnalysisPayload(req.body || {});
+		if (validation) {
+			const error = buildError("CV_ANALYSIS_INVALID_SOURCE", validation);
+			return res.status(error.httpStatus).json({ error });
+		}
+
+		const result = await cvService.createAnalysis(auth.userId, req.body || {});
+		if (result?.error) {
+			const error = buildError(result.error);
+			return res.status(error.httpStatus).json({ error });
+		}
+
+		return res.status(202).json({
+			analysisId: result.analysis.id,
+			status: "queued",
+			requestedAt: result.analysis.creadoEn,
+		});
+	};
+
+	const getAnalysisById = async (req, res) => {
+		const auth = await getUserIdFromSession(req, sessionRepository);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const analysis = await cvService.getAnalysisById(auth.userId, req.params.analysisId);
+		if (!analysis) {
+			const error = buildError("CV_ANALYSIS_NOT_FOUND");
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(200).json(serializeAnalysis(analysis));
+	};
+
+	const getLatestAnalysis = async (req, res) => {
+		const auth = await getUserIdFromSession(req, sessionRepository);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const source = normalizeAnalysisSource(req.query?.source);
+		if (!["internal", "pdf"].includes(source)) {
+			const error = buildError("CV_ANALYSIS_INVALID_SOURCE", {
+				source: "source debe ser internal o pdf.",
+			});
+			return res.status(error.httpStatus).json({ error });
+		}
+		const analysis = await cvService.getLatestAnalysis(auth.userId, source);
+		if (!analysis) {
+			return res.status(200).json({ exists: false });
+		}
+		return res.status(200).json({
+			exists: true,
+			analysisId: analysis.id,
+			status: mapAnalysisStatus(analysis.estado),
+			completedAt: analysis.finalizadoEn,
+			summary: serializeSummary(analysis),
+		});
+	};
+
+	const rerunAnalysis = async (req, res) => {
+		const auth = await getUserIdFromSession(req, sessionRepository);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const result = await cvService.rerunAnalysis(auth.userId, req.params.analysisId);
+		if (result?.error) {
+			const error = buildError(result.error);
+			return res.status(error.httpStatus).json({ error });
+		}
+		return res.status(202).json({
+			analysisId: result.analysis.id,
+			status: "queued",
+			requestedAt: result.analysis.creadoEn,
+		});
+	};
+
+	const getAnalysisLimits = async (req, res) => {
+		const auth = await getUserIdFromSession(req, sessionRepository);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const limits = await cvService.getAnalysisLimits(auth.userId);
+		return res.status(200).json(limits);
+	};
+
+	const getAnalysisHistory = async (req, res) => {
+		const auth = await getUserIdFromSession(req, sessionRepository);
+		if (auth.error) {
+			return res.status(auth.error.httpStatus).json({ error: auth.error });
+		}
+		const source = req.query?.source
+			? normalizeAnalysisSource(req.query.source)
+			: null;
+		if (source && !["internal", "pdf"].includes(source)) {
+			const error = buildError("CV_ANALYSIS_INVALID_SOURCE", {
+				source: "source debe ser internal o pdf.",
+			});
+			return res.status(error.httpStatus).json({ error });
+		}
+		const page = Number(req.query?.page || 1);
+		const limit = Number(req.query?.limit || 10);
+		const history = await cvService.getAnalysisHistory(auth.userId, {
+			source,
+			page,
+			limit,
+		});
+		return res.status(200).json({
+			items: history.items.map(serializeAnalysisListItem),
+			pagination: {
+				page: history.page,
+				limit: history.limit,
+				total: history.total,
+				totalPages: Math.max(1, Math.ceil(history.total / history.limit)),
+			},
+		});
+	};
+
 	return {
 		getMyCv,
 		createOrUpdate,
@@ -541,6 +663,12 @@ export const buildCvController = (cvService, sessionRepository) => {
 		getProfileImage,
 		getProfileImageContent,
 		deleteProfileImage,
+		createAnalysis,
+		getAnalysisById,
+		getLatestAnalysis,
+		rerunAnalysis,
+		getAnalysisLimits,
+		getAnalysisHistory,
 	};
 };
 
@@ -737,3 +865,79 @@ const serializeAttachment = (attachment) => {
 	const { storageKey, storageBucket, ...rest } = attachment;
 	return rest;
 };
+
+const mapAnalysisStatus = (status) => {
+	if (status === "PROCESANDO") {
+		return "processing";
+	}
+	if (status === "COMPLETADO") {
+		return "completed";
+	}
+	if (status === "FALLIDO") {
+		return "failed";
+	}
+	return "processing";
+};
+
+const mapAnalysisSource = (source) => {
+	if (source === "PDF") {
+		return "pdf";
+	}
+	return "internal";
+};
+
+const toNumber = (value) => (value === null || value === undefined ? null : Number(value));
+
+const serializeSummary = (analysis) => {
+	const resumen = analysis?.resumen;
+	if (resumen && typeof resumen === "object") {
+		return {
+			completenessScore: toNumber(resumen.completenessScore),
+			qualityScore: toNumber(resumen.qualityScore),
+			overallLabel: resumen.overallLabel || null,
+		};
+	}
+	if (
+		analysis?.puntajeCompletitud === null &&
+		analysis?.puntajeCalidad === null
+	) {
+		return null;
+	}
+	return {
+		completenessScore: toNumber(analysis?.puntajeCompletitud),
+		qualityScore: toNumber(analysis?.puntajeCalidad),
+		overallLabel: null,
+	};
+};
+
+const serializeAnalysisListItem = (analysis) => ({
+	analysisId: analysis.id,
+	source: mapAnalysisSource(analysis.fuente),
+	status: mapAnalysisStatus(analysis.estado),
+	createdAt: analysis.creadoEn,
+	completedAt: analysis.finalizadoEn,
+	summary: serializeSummary(analysis),
+});
+
+const serializeAnalysis = (analysis) => ({
+	analysisId: analysis.id,
+	status: mapAnalysisStatus(analysis.estado),
+	createdAt: analysis.creadoEn,
+	completedAt: analysis.finalizadoEn,
+	summary: serializeSummary(analysis),
+	extraction: analysis.extraccion || null,
+	sections: Array.isArray(analysis.secciones) ? analysis.secciones : [],
+	ats: analysis.ats || {
+		presentKeywords: [],
+		missingKeywords: [],
+		suggestedKeywords: [],
+	},
+	error:
+		analysis.estado === "FALLIDO"
+			? {
+				code: analysis.errorCode || "CV_ANALYSIS_FAILED",
+				message: "No fue posible completar el analisis de CV.",
+				details: analysis.errorDetalle || null,
+			}
+			: null,
+});
