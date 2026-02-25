@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { analyzeCvRuleBased } from "../domain/cvAnalysisEngine.js";
 
 const PDF_TEMPLATE_VERSION = "v4";
 
@@ -10,6 +11,7 @@ export class CvService {
 		pdfRenderer,
 		cvAttachmentRepository,
 		cvAuditRepository,
+		cvAnalysisRepository,
 	) {
 		this.cvRepository = cvRepository;
 		this.fileStorage = fileStorage;
@@ -17,6 +19,7 @@ export class CvService {
 		this.pdfRenderer = pdfRenderer;
 		this.cvAttachmentRepository = cvAttachmentRepository;
 		this.cvAuditRepository = cvAuditRepository;
+		this.cvAnalysisRepository = cvAnalysisRepository;
 	}
 
 	async getByUserId(userId) {
@@ -395,6 +398,162 @@ export class CvService {
 		return updated;
 	}
 
+	async createAnalysis(userId, payload = {}) {
+		if (!this.cvAnalysisRepository) {
+			return { error: "CV_ANALYSIS_FAILED" };
+		}
+		const source = normalizeAnalysisSource(payload.source);
+		const dailyLimit = resolveDailyLimit();
+		const limits = await this.getAnalysisLimits(userId, dailyLimit);
+		if (limits.remaining <= 0) {
+			return { error: "CV_ANALYSIS_LIMIT_EXCEEDED" };
+		}
+
+		const cv = await this.cvRepository.findByUserId(userId);
+		if (!cv) {
+			return { error: "CV_NOT_FOUND" };
+		}
+		if (source === "pdf" && !cv.cvPdfKey) {
+			return { error: "CV_PDF_NOT_FOUND" };
+		}
+
+		const latest = await this.cvAnalysisRepository.findLatestByUserAndSource(
+			userId,
+			toAnalysisSourceEnum(source),
+		);
+		if (!payload.forceReanalyze && latest?.estado === "PROCESANDO") {
+			return { error: "CV_ANALYSIS_IN_PROGRESS" };
+		}
+
+		const analysis = await this.cvAnalysisRepository.createPending({
+			usuarioId: userId,
+			hojaDeVidaId: cv.id,
+			fuente: toAnalysisSourceEnum(source),
+		});
+
+		this.executeAnalysis(analysis.id, cv);
+
+		await this.recordAudit("UPDATE", userId, cv, {
+			operation: "CV_ANALYSIS_REQUESTED",
+			analysisId: analysis.id,
+			source,
+		});
+
+		return { analysis };
+	}
+
+	async executeAnalysis(analysisId, cv) {
+		if (!this.cvAnalysisRepository) {
+			return;
+		}
+		setImmediate(async () => {
+			try {
+				const result = analyzeCvRuleBased(cv);
+				await this.cvAnalysisRepository.markCompleted(analysisId, {
+					puntajeCompletitud: result.summary.completenessScore,
+					puntajeCalidad: result.summary.qualityScore,
+					resumen: result.summary,
+					extraccion: result.extraction,
+					secciones: result.sections,
+					ats: result.ats,
+				});
+				await this.recordAudit("UPDATE", cv.usuarioId, cv, {
+					operation: "CV_ANALYSIS_COMPLETED",
+					analysisId,
+				});
+			} catch (error) {
+				await this.cvAnalysisRepository.markFailed(analysisId, {
+					errorCode: "CV_ANALYSIS_FAILED",
+					errorDetalle: {
+						message: "Fallo interno en analisis rule-based",
+					},
+				});
+				await this.recordAudit("UPDATE", cv.usuarioId, cv, {
+					operation: "CV_ANALYSIS_FAILED",
+					analysisId,
+				});
+			}
+		});
+	}
+
+	async getAnalysisById(userId, analysisId) {
+		if (!this.cvAnalysisRepository) {
+			return null;
+		}
+		return this.cvAnalysisRepository.findByIdForUser(userId, analysisId);
+	}
+
+	async getLatestAnalysis(userId, source) {
+		if (!this.cvAnalysisRepository) {
+			return null;
+		}
+		return this.cvAnalysisRepository.findLatestByUserAndSource(
+			userId,
+			toAnalysisSourceEnum(source),
+		);
+	}
+
+	async rerunAnalysis(userId, analysisId) {
+		if (!this.cvAnalysisRepository) {
+			return { error: "CV_ANALYSIS_FAILED" };
+		}
+		const existing = await this.cvAnalysisRepository.findByIdForUser(
+			userId,
+			analysisId,
+		);
+		if (!existing) {
+			return { error: "CV_ANALYSIS_NOT_FOUND" };
+		}
+		return this.createAnalysis(userId, {
+			source: normalizeAnalysisSource(existing.fuente),
+			forceReanalyze: true,
+		});
+	}
+
+	async getAnalysisHistory(userId, options = {}) {
+		if (!this.cvAnalysisRepository) {
+			return {
+				items: [],
+				total: 0,
+				page: 1,
+				limit: 10,
+			};
+		}
+		const normalizedSource = options.source
+			? toAnalysisSourceEnum(options.source)
+			: null;
+		return this.cvAnalysisRepository.listByUser(userId, {
+			source: normalizedSource,
+			page: options.page,
+			limit: options.limit,
+		});
+	}
+
+	async getAnalysisLimits(userId, limitOverride = null) {
+		if (!this.cvAnalysisRepository) {
+			return null;
+		}
+		const dailyLimit =
+			typeof limitOverride === "number" ? limitOverride : resolveDailyLimit();
+		const now = new Date();
+		const startAt = new Date(now);
+		startAt.setHours(0, 0, 0, 0);
+		const endAt = new Date(startAt);
+		endAt.setDate(endAt.getDate() + 1);
+		const used = await this.cvAnalysisRepository.countByUserIdBetween(
+			userId,
+			startAt,
+			endAt,
+		);
+		const remaining = Math.max(dailyLimit - used, 0);
+		return {
+			dailyLimit,
+			used,
+			remaining,
+			resetAt: endAt,
+		};
+	}
+
 	async recordAudit(action, userId, cv, details = null) {
 		if (!this.cvAuditRepository?.createEvent || !cv?.id) {
 			return;
@@ -482,4 +641,18 @@ const mergeDatosSensibles = (existing, payload) => {
 		...payload,
 		datosSensibles: { ...current, ...incoming },
 	};
+};
+
+const normalizeAnalysisSource = (source) =>
+	String(source || "internal").trim().toLowerCase();
+
+const toAnalysisSourceEnum = (source) =>
+	normalizeAnalysisSource(source) === "pdf" ? "PDF" : "INTERNAL";
+
+const resolveDailyLimit = () => {
+	const parsed = Number(process.env.CV_ANALYSIS_DAILY_LIMIT || 5);
+	if (!Number.isFinite(parsed) || parsed <= 0) {
+		return 5;
+	}
+	return Math.floor(parsed);
 };
