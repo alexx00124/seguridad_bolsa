@@ -6,10 +6,11 @@ import {
 } from "../validations/validations.jsx";
 import { useCurriculumText } from "../hooks/useCurriculumText.js";
 import { useCurriculum } from "../hooks/useCurriculum.js";
-import { aiService } from "../../../../services/api/ai.api.js";
 import { PersonalInfoSection } from "./PersonalInfoSection.jsx";
 import { ProfessionalInfoSection } from "./ProfessionalInfoSection.jsx";
 import { AIActionsSection } from "./AIActionsSection.jsx";
+import { CVAnalysisPanel } from "./CVAnalysisPanel.jsx";
+import { useCVAnalysis } from "../hooks/useCVAnalysis.js";
 
 const buildEmptyReference = () => ({ nombre: "", apellido: "", telefono: "" });
 
@@ -52,9 +53,7 @@ export const CurriculumTextSection = () => {
 	const { curriculumUrl } = useCurriculum();
 	const hasPDF = curriculumUrl;
 
-	// Estados para la funcionalidad de IA
-	const [isProcessingAI, setIsProcessingAI] = useState(false);
-	const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+	const [analysisSource, setAnalysisSource] = useState("internal");
 
 	const [formData, setFormData] = useState({
 		primerNombre: "",
@@ -198,6 +197,31 @@ export const CurriculumTextSection = () => {
 
 	const [isEditing, setIsEditing] = useState(false);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const {
+		analysis,
+		latest,
+		history,
+		historyPagination,
+		limits,
+		isAnalyzing,
+		error: analysisError,
+		setError: setAnalysisError,
+		fetchLatestAnalysis,
+		fetchHistory,
+		requestAnalysis,
+		rerunAnalysis,
+	} = useCVAnalysis();
+
+	useEffect(() => {
+		if (analysisSource === "pdf" && !hasPDF) {
+			setAnalysisSource("internal");
+		}
+	}, [analysisSource, hasPDF]);
+
+	useEffect(() => {
+		fetchLatestAnalysis(analysisSource);
+		fetchHistory({ source: analysisSource, page: 1, limit: 5 });
+	}, [analysisSource, fetchHistory, fetchLatestAnalysis]);
 
 	// Actualizar formData cuando cambie el curriculum
 	useEffect(() => {
@@ -389,109 +413,83 @@ export const CurriculumTextSection = () => {
 		}
 	};
 
-	// Funciones para la funcionalidad de IA
-	const handleAIProcess = () => {
-		if (!hasPDF) {
-			showError(
-				"Necesitas tener un PDF de currículum subido para usar esta funcionalidad.",
-			);
-			return;
-		}
-
-		// Verificar si hay datos existentes
-		const hasExistingData = Object.values(formData).some((value) => {
-			if (typeof value === "string") {
-				return value.trim() !== "";
-			}
-			if (Array.isArray(value)) {
-				return value.some((entry) =>
-					Object.values(entry || {}).some(
-						(field) => typeof field === "string" && field.trim() !== "",
-					),
-				);
-			}
-			return Boolean(value);
-		});
-
-		if (hasExistingData) {
-			setShowConfirmDialog(true);
-		} else {
-			processWithAI();
-		}
-	};
-
 	const handleRefresh = () => {
 		refreshCurriculum();
+		fetchLatestAnalysis(analysisSource);
+		fetchHistory({ source: analysisSource, page: 1, limit: 5 });
 		showSuccess("Información del currículum actualizada.");
 	};
 
-	const processWithAI = async () => {
-		setIsProcessingAI(true);
-		setShowConfirmDialog(false);
+	const handleAnalyze = async () => {
 		clear();
-
-		try {
-			const result = await aiService.processCurriculumPDF();
-
-			if (result.success && result.data) {
-				// Llenar el formulario con los datos de la IA
-				setFormData({
-					primerNombre: result.data.primerNombre || formData.primerNombre,
-					segundoNombre: result.data.segundoNombre || formData.segundoNombre,
-					primerApellido: result.data.primerApellido || formData.primerApellido,
-					segundoApellido:
-						result.data.segundoApellido || formData.segundoApellido,
-					tipoDocumento: formData.tipoDocumento, // Mantener el tipo de documento actual
-					numeroDocumento: formData.numeroDocumento, // Mantener el número de documento actual
-					correoElectronico:
-						result.data.correoElectronico || formData.correoElectronico,
-					fullName: formData.fullName, // Mantener el nombre completo actual
-					phone: result.data.phone || formData.phone,
-					portfolio: formData.portfolio, // Mantener el portafolio actual
-					tituloProfesional:
-						result.data.tituloProfesional || formData.tituloProfesional,
-					aniosExperiencia:
-						result.data.aniosExperiencia || formData.aniosExperiencia,
-					nivelEducativo: result.data.nivelEducativo || formData.nivelEducativo,
-					professionalProfile:
-						result.data.professionalProfile || formData.professionalProfile,
-					technicalSkills:
-						result.data.technicalSkills || formData.technicalSkills,
-					softSkills: result.data.softSkills || formData.softSkills,
-					experiences: result.data.experiences || formData.experiences,
-					educations: result.data.educations || formData.educations,
-					certificaciones:
-						result.data.certificaciones || formData.certificaciones,
-					projects: result.data.projects || formData.projects,
-					referenciasLaborales: normalizeReferences(
-						result.data.referenciasLaborales || formData.referenciasLaborales,
-					),
-				});
-
-				showSuccess(
-					"¡Información extraída exitosamente del PDF! Revisa y edita los campos según sea necesario.",
-				);
-				setIsEditing(true); // Activar modo de edición automáticamente
-
-				// Refrescar los datos del currículum después de un procesamiento exitoso
-				setTimeout(() => {
-					refreshCurriculum();
-				}, 1000); // Esperar 1 segundo para que el backend procese completamente
-			} else {
-				showError(
-					result.error ||
-						"No se pudo procesar el PDF. Verifica que sea un currículum válido.",
-				);
-			}
-		} catch (error) {
-			console.error("Error processing AI:", error);
-			showError(
-				error.message ||
-					"Error al procesar el currículum con IA. Inténtalo de nuevo.",
-			);
-		} finally {
-			setIsProcessingAI(false);
+		setAnalysisError(null);
+		const result = await requestAnalysis({ source: analysisSource });
+		if (!result.success) {
+			showError(result.error || "No fue posible iniciar el analisis.");
+			return;
 		}
+		showSuccess("Analisis iniciado. Te mostraremos el resultado al finalizar.");
+	};
+
+	const handleRerunAnalysis = async () => {
+		clear();
+		setAnalysisError(null);
+		const result = await rerunAnalysis({
+			analysisId: latest?.analysisId,
+			source: analysisSource,
+		});
+		if (!result.success) {
+			showError(result.error || "No fue posible re-ejecutar el analisis.");
+			return;
+		}
+		showSuccess("Reanalisis iniciado correctamente.");
+	};
+
+	const resolveFormFieldBySection = (section) => {
+		switch (section) {
+			case "professionalProfile":
+				return "professionalProfile";
+			case "education":
+				return "educations";
+			case "experience":
+				return "experiences";
+			case "technicalSkills":
+				return "technicalSkills";
+			case "certifications":
+				return "certificaciones";
+			default:
+				return null;
+		}
+	};
+
+	const handleApplyRecommendation = (
+		section,
+		suggestedText,
+		mode = "replace",
+	) => {
+		const field = resolveFormFieldBySection(section);
+		if (!field || !suggestedText) {
+			return;
+		}
+		setFormData((previous) => {
+			const currentValue = String(previous[field] || "").trim();
+			const nextValue =
+				mode === "append" && currentValue
+					? `${currentValue}\n${suggestedText}`
+					: suggestedText;
+			return {
+				...previous,
+				[field]: nextValue,
+			};
+		});
+		setIsEditing(true);
+		showSuccess(
+			"Sugerencia aplicada al borrador local. Guarda manualmente para confirmar cambios.",
+		);
+	};
+
+	const handleHistoryPageChange = (nextPage) => {
+		fetchHistory({ source: analysisSource, page: nextPage, limit: 5 });
 	};
 
 	const handleCancel = () => {
@@ -612,89 +610,7 @@ export const CurriculumTextSection = () => {
 							Cancelar
 						</span>
 					</button>
-				) : (
-					<div className="flex flex-wrap gap-2 sm:gap-3">
-						{/* Botón de refrescar duplicado */}
-						<button
-							type="button"
-							onClick={handleRefresh}
-							disabled={isSubmitting}
-							className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.highlightButton} disabled:opacity-50 flex items-center`}
-							title="Refrescar información del currículum"
-						>
-							<svg
-								className="w-4 h-4 mr-2"
-								fill="none"
-								stroke="currentColor"
-								viewBox="0 0 24 24"
-							>
-								<title>Refrescar</title>
-								<path
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									strokeWidth={2}
-									d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-								/>
-							</svg>
-							<span className="hidden sm:inline">Refrescar</span>
-						</button>
-						{hasPDF && (
-							<button
-								type="button"
-								onClick={handleAIProcess}
-								disabled={isProcessingAI || isSubmitting}
-								className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.button} disabled:opacity-50 flex items-center`}
-							>
-								{isProcessingAI ? (
-									<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-								) : (
-									<svg
-										className="w-4 h-4 mr-2"
-										fill="none"
-										stroke="currentColor"
-										viewBox="0 0 24 24"
-									>
-										<title>Procesar con IA</title>
-										<path
-											strokeLinecap="round"
-											strokeLinejoin="round"
-											strokeWidth={2}
-											d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-										/>
-									</svg>
-								)}
-								<span className="hidden sm:inline">
-									{isProcessingAI ? "Procesando..." : "Llenar con IA"}
-								</span>
-								<span className="sm:hidden">
-									{isProcessingAI ? "IA..." : "IA"}
-								</span>
-							</button>
-						)}
-						<button
-							type="button"
-							onClick={() => setIsEditing(true)}
-							className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.buttonSecondary} flex items-center`}
-							disabled={isSubmitting}
-						>
-							<svg
-								className="w-4 h-4 mr-2"
-								fill="none"
-								stroke="currentColor"
-								viewBox="0 0 24 24"
-							>
-								<title>Editar</title>
-								<path
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									strokeWidth={2}
-									d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-								/>
-							</svg>
-							<span className="hidden sm:inline">Editar</span>
-						</button>
-					</div>
-				)}
+				) : null}
 			</div>
 
 			<ValidationMessage
@@ -703,6 +619,24 @@ export const CurriculumTextSection = () => {
 				isVisible={isVisible}
 				onClose={clear}
 			/>
+
+			<CVAnalysisPanel
+				analysis={analysis}
+				latest={latest}
+				history={history}
+				historyPagination={historyPagination}
+				error={analysisError}
+				isAnalyzing={isAnalyzing}
+				onApplyRecommendation={handleApplyRecommendation}
+				onHistoryPageChange={handleHistoryPageChange}
+			/>
+
+			{limits && (
+				<p className={`text-xs mt-2 ${theme.textSecondary}`}>
+					Analisis hoy: {limits.used}/{limits.dailyLimit}. Disponibles:{" "}
+					{limits.remaining}.
+				</p>
+			)}
 
 			<form onSubmit={handleSubmit} className="space-y-6">
 				{/* Información Personal */}
@@ -735,17 +669,17 @@ export const CurriculumTextSection = () => {
 			<AIActionsSection
 				isEditing={isEditing}
 				hasPDF={hasPDF}
-				isProcessingAI={isProcessingAI}
+				analysisSource={analysisSource}
+				setAnalysisSource={setAnalysisSource}
+				isAnalyzing={isAnalyzing}
+				hasAnalysis={Boolean(latest?.analysisId)}
 				isSubmitting={isSubmitting}
 				saving={saving}
 				hasCurriculum={hasCurriculum}
-				showConfirmDialog={showConfirmDialog}
-				setShowConfirmDialog={setShowConfirmDialog}
-				handleAIProcess={handleAIProcess}
-				handleCancel={handleCancel}
+				handleAnalyze={handleAnalyze}
+				handleRerunAnalysis={handleRerunAnalysis}
 				handleDelete={handleDelete}
 				handleSubmit={handleSubmit}
-				processWithAI={processWithAI}
 				setIsEditing={setIsEditing}
 				handleRefresh={handleRefresh}
 			/>
