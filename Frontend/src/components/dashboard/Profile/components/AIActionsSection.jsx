@@ -3,20 +3,21 @@ import { useTheme } from "../../../../hooks/useTheme.jsx";
 export const AIActionsSection = ({
 	isEditing,
 	hasPDF,
-	isProcessingAI,
+	analysisSource,
+	setAnalysisSource,
+	isAnalyzing,
+	hasAnalysis,
 	isSubmitting,
 	saving,
 	hasCurriculum,
-	showConfirmDialog,
-	setShowConfirmDialog,
-	handleAIProcess,
+	handleAnalyze,
+	handleRerunAnalysis,
 	handleDelete,
 	handleSubmit,
-	processWithAI,
 	setIsEditing,
 	handleRefresh,
 }) => {
-	const { getThemeClasses, isDark } = useTheme();
+	const { getThemeClasses } = useTheme();
 	const theme = getThemeClasses();
 
 	return (
@@ -26,7 +27,7 @@ export const AIActionsSection = ({
 				className={`flex justify-between items-center pt-6 border-t ${theme.border}`}
 			>
 				{!isEditing && (
-					<div className="flex flex-wrap gap-2 sm:gap-3">
+					<div className="flex flex-wrap gap-2 sm:gap-3 items-center">
 						{/* Botón de refrescar */}
 						<button
 							type="button"
@@ -51,37 +52,63 @@ export const AIActionsSection = ({
 							</svg>
 							<span className="hidden sm:inline">Refrescar</span>
 						</button>
+						<select
+							value={analysisSource}
+							onChange={(event) => setAnalysisSource(event.target.value)}
+							className={`px-3 py-2 text-sm rounded-lg border ${theme.border} ${theme.bgInput || ""}`}
+						>
+							<option value="internal">Analizar CV escrito</option>
+							<option value="pdf" disabled={!hasPDF}>
+								Analizar PDF{!hasPDF ? " (no disponible)" : ""}
+							</option>
+						</select>
+						<button
+							type="button"
+							onClick={hasAnalysis ? handleRerunAnalysis : handleAnalyze}
+							disabled={
+								isAnalyzing ||
+								isSubmitting ||
+								(analysisSource === "pdf" && !hasPDF)
+							}
+							className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.button} disabled:opacity-50 flex items-center`}
+						>
+							{isAnalyzing ? (
+								<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+							) : (
+								<svg
+									className="w-4 h-4 mr-2"
+									fill="none"
+									stroke="currentColor"
+									viewBox="0 0 24 24"
+								>
+									<title>Analizar CV</title>
+									<path
+										strokeLinecap="round"
+										strokeLinejoin="round"
+										strokeWidth={2}
+										d="M9 17v-2m3 2v-6m3 6v-4M9 8h6m-8 12h10a2 2 0 002-2V6a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z"
+									/>
+								</svg>
+							)}
+							<span className="hidden sm:inline">
+								{isAnalyzing
+									? "Analizando..."
+									: hasAnalysis
+										? "Reanalizar"
+										: "Analizar CV"}
+							</span>
+							<span className="sm:hidden">
+								{isAnalyzing ? "..." : hasAnalysis ? "Re" : "Analizar"}
+							</span>
+						</button>
 						{hasPDF && (
 							<button
 								type="button"
-								onClick={handleAIProcess}
-								disabled={isProcessingAI || isSubmitting}
-								className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.button} disabled:opacity-50 flex items-center`}
+								onClick={() => setAnalysisSource("pdf")}
+								disabled={isSubmitting}
+								className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.buttonSecondary} disabled:opacity-50 flex items-center`}
 							>
-								{isProcessingAI ? (
-									<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-								) : (
-									<svg
-										className="w-4 h-4 mr-2"
-										fill="none"
-										stroke="currentColor"
-										viewBox="0 0 24 24"
-									>
-										<title>Procesar con IA</title>
-										<path
-											strokeLinecap="round"
-											strokeLinejoin="round"
-											strokeWidth={2}
-											d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-										/>
-									</svg>
-								)}
-								<span className="hidden sm:inline">
-									{isProcessingAI ? "Procesando..." : "Llenar con IA"}
-								</span>
-								<span className="sm:hidden">
-									{isProcessingAI ? "IA..." : "IA"}
-								</span>
+								Usar fuente PDF
 							</button>
 						)}
 						<button
@@ -177,67 +204,10 @@ export const AIActionsSection = ({
 				</div>
 			)}
 
-			{/* Diálogo de confirmación para IA */}
-			{showConfirmDialog && (
-				<div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-					<div
-						className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-lg p-6 max-w-md w-full mx-4 shadow-xl`}
-					>
-						<div className="flex items-center mb-4">
-							<svg
-								className="w-6 h-6 text-yellow-500 mr-3"
-								fill="none"
-								stroke="currentColor"
-								viewBox="0 0 24 24"
-							>
-								<title>Advertencia</title>
-								<path
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									strokeWidth={2}
-									d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16c-.77.833.192 2.5 1.732 2.5z"
-								/>
-							</svg>
-							<h3 className={`text-lg font-semibold ${theme.text}`}>
-								Confirmar procesamiento con IA
-							</h3>
-						</div>
-
-						<div className="mb-6">
-							<p className={`${theme.textSecondary} mb-3`}>
-								Ya tienes información en algunos campos. ¿Deseas que la IA
-								sobrescriba los datos existentes?
-							</p>
-							<div
-								className={`${isDark ? "bg-yellow-900/20" : "bg-yellow-50"} border ${isDark ? "border-yellow-800" : "border-yellow-200"} rounded-lg p-3`}
-							>
-								<p
-									className={`text-sm ${isDark ? "text-yellow-200" : "text-yellow-800"}`}
-								>
-									<strong>Nota:</strong> La IA solo procesa texto del PDF, no
-									imágenes. Los campos vacíos se llenarán automáticamente.
-								</p>
-							</div>
-						</div>
-
-						<div className="flex justify-end space-x-3">
-							<button
-								type="button"
-								onClick={() => setShowConfirmDialog(false)}
-								className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.buttonSecondary}`}
-							>
-								Cancelar
-							</button>
-							<button
-								type="button"
-								onClick={processWithAI}
-								className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors duration-200 ${theme.button}`}
-							>
-								Continuar con IA
-							</button>
-						</div>
-					</div>
-				</div>
+			{!hasPDF && !isEditing && (
+				<p className={`text-xs mt-3 ${theme.textSecondary}`}>
+					Tip: sube un PDF si quieres ejecutar analisis por fuente PDF.
+				</p>
 			)}
 		</>
 	);
