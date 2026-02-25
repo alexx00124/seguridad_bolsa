@@ -58,6 +58,17 @@ enum AccionAuditoriaCv {
 	DELETE
 }
 
+enum EstadoAnalisisCv {
+	PROCESANDO
+	COMPLETADO
+	FALLIDO
+}
+
+enum FuenteAnalisisCv {
+	INTERNAL
+	PDF
+}
+
 model Autenticacion {
 	id                 String             @id @default(uuid()) @db.Uuid
 	email              String             @unique
@@ -83,6 +94,7 @@ model Autenticacion {
 	sesiones           Sesion[]
 	tokensRecuperacion TokenRecuperacion[]
 	intentosLogin      IntentoLogin[]
+	analisisCv         HojaDeVidaAnalisis[]
 
 	@@map("autenticacion")
 }
@@ -187,12 +199,40 @@ model HojaDeVida {
 	analisis            AnalisisCoincidencia[]
 	adjuntos            HojaDeVidaAdjunto[]
 	auditoria           HojaDeVidaAuditoria[]
+	analisisCv          HojaDeVidaAnalisis[]
 
 	@@index([usuarioId])
 	@@index([estado])
 	@@index([visibleEmpresas])
 	@@index([eliminadoEn])
 	@@map("hoja_de_vida")
+}
+
+model HojaDeVidaAnalisis {
+	id                 String           @id @default(uuid()) @db.Uuid
+	usuarioId          String           @db.Uuid @map("usuario_id")
+	hojaDeVidaId       String           @db.Uuid @map("hoja_de_vida_id")
+	fuente             FuenteAnalisisCv @map("fuente")
+	estado             EstadoAnalisisCv @default(PROCESANDO) @map("estado")
+	puntajeCompletitud Decimal?         @map("puntaje_completitud") @db.Decimal(5, 2)
+	puntajeCalidad     Decimal?         @map("puntaje_calidad") @db.Decimal(5, 2)
+	resumen            Json?            @map("resumen")
+	extraccion         Json?            @map("extraccion")
+	secciones          Json?            @map("secciones")
+	ats                Json?            @map("ats")
+	errorCode          String?          @map("error_code")
+	errorDetalle       Json?            @map("error_detalle")
+	creadoEn           DateTime         @default(now()) @map("creado_en")
+	actualizadoEn      DateTime         @updatedAt @map("actualizado_en")
+	finalizadoEn       DateTime?        @map("finalizado_en")
+
+	usuario            Autenticacion    @relation(fields: [usuarioId], references: [id])
+	hojaDeVida         HojaDeVida       @relation(fields: [hojaDeVidaId], references: [id])
+
+	@@index([usuarioId, creadoEn])
+	@@index([usuarioId, fuente, creadoEn])
+	@@index([hojaDeVidaId, creadoEn])
+	@@map("hoja_de_vida_analisis")
 }
 
 model Trabajo {
