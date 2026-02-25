@@ -1,5 +1,6 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ESTADOS = new Set(["BORRADOR", "LISTA"]);
+const ANALYSIS_SOURCES = new Set(["internal", "pdf"]);
 const isBlank = (value) => value === null || value === undefined || String(value).trim() === "";
 
 const normalizeReferences = (value) => {
@@ -113,3 +114,21 @@ export const validateCvReady = (cv) => {
 	const details = validateCvRequired(cv) || {};
 	return Object.keys(details).length ? details : null;
 };
+
+export const validateCvAnalysisPayload = (payload) => {
+	const details = {};
+	const source = String(payload?.source || "internal").toLowerCase();
+	if (!ANALYSIS_SOURCES.has(source)) {
+		details.source = "source debe ser internal o pdf.";
+	}
+	if (
+		payload?.forceReanalyze !== undefined &&
+		typeof payload.forceReanalyze !== "boolean"
+	) {
+		details.forceReanalyze = "forceReanalyze debe ser booleano.";
+	}
+	return Object.keys(details).length ? details : null;
+};
+
+export const normalizeAnalysisSource = (value) =>
+	String(value || "internal").trim().toLowerCase();
